@@ -1,7 +1,8 @@
 """Konfigurasi Gunicorn Simpan Surat Digital (produksi CloudPanel)."""
 import os
 
-bind = f"127.0.0.1:{os.environ.get('APP_PORT', '8000')}"
+bind_host = os.environ.get("GUNICORN_BIND_HOST", "127.0.0.1")
+bind = f"{bind_host}:{os.environ.get('APP_PORT', '8000')}"
 workers = int(os.environ.get("GUNICORN_WORKERS", "3"))
 threads = int(os.environ.get("GUNICORN_THREADS", "2"))
 timeout = 120
