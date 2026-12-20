@@ -473,67 +473,156 @@ Hasil: `{"status": "ok", "db": "ok", ...}`. Buka `https://arsip.stkiphermon.web.
 - Vhost Nginx CloudPanel (termasuk `client_max_body_size 20m;`) tidak dipakai tunnel; tidak
   perlu diubah kecuali nanti beralih ke IP publik/Lampiran C.
 
-### 10f. Akses tambahan lewat IP lokal `http://192.168.1.100` (opsional)
+### 10f. Akses tambahan lewat IP lokal `http://192.168.1.100` (LAN)
 
 Agar aplikasi juga bisa dibuka dari komputer lain di jaringan LAN memakai IP privat server
-(tanpa Cloudflare), atur 3 hal berikut. **Hanya untuk jaringan internal** — HTTP polos tidak
-terenkripsi; untuk akses internet tetap gunakan `https://arsip.stkiphermon.web.id`.
+(`192.168.1.100`) tanpa Cloudflare. **Hanya untuk jaringan internal** — HTTP polos tidak
+terenkripsi; akses internet tetap `https://arsip.stkiphermon.web.id`.
 
-1. **Edit `.env`** (sesi SITE USER 🟦):
-   ```bash
-   cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
-   nano .env
-   ```
-   Ubah/tambah:
-   ```dotenv
-   DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id,192.168.1.100
-   DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id,http://192.168.1.100
-   DJANGO_SECURE_COOKIES=0
-   ```
-   > `DJANGO_SECURE_COOKIES=0` memungkinkan cookie login dikirim lewat HTTP LAN. Kode aplikasi
-   > versi terbaru mendukung variabel ini (default tetap `1`/aman untuk HTTPS). Setelah
-   > `git pull`, pastikan `config/settings/prod.py` sudah memuat baris tersebut.
+Alur: `PC LAN → http://192.168.1.100 (Nginx port 80) → 127.0.0.1:8000 (Gunicorn) → Django`.
+**Jangan akses `:8000` langsung dari PC** — Gunicorn sengaja hanya mendengarkan di
+`127.0.0.1`; akses LAN harus lewat Nginx port 80.
 
-2. **Tambahkan IP ke vhost Nginx CloudPanel** (UI):
-   CloudPanel → **Sites → arsip.stkiphermon.web.id → Vhost** → pada blok `server { ... }`
-   yang `listen 80;`, ubah baris `server_name` menjadi:
-   ```nginx
-   server_name arsip.stkiphermon.web.id 192.168.1.100;
-   client_max_body_size 20m;
-   ```
-   Klik **Save**.
-   (Jika nanti vhost tertimpa/SSL aktif, buat berkas terpisah — opsional, sebagai root:
-   ```bash
-   sudo nano /etc/nginx/sites-enabled/ip-lan.conf
-   ```
-   ```nginx
-   server {
-       listen 80;
-       server_name 192.168.1.100;
-       client_max_body_size 20m;
-       location / {
-           proxy_pass http://127.0.0.1:8000;
-           proxy_set_header Host $host;
-           proxy_set_header X-Real-IP $remote_addr;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto $scheme;
-       }
-   }
-   ```
-   lalu `sudo nginx -t && sudo systemctl reload nginx`.)
+Kerjakan berurutan dan cek hasil tiap tahap:
 
-3. **Restart aplikasi** (sesi ROOT 🟥):
-   ```bash
-   systemctl restart simpan-surat simpan-surat-worker
-   ```
-   Pastikan firewall LAN mengizinkan port 80 (CloudPanel → Security/UFW). Uji dari komputer
-   lain di jaringan yang sama:
+**1) Pastikan IP server & jaringan LAN benar**
 
-   ```powershell
-   curl.exe -s http://192.168.1.100/healthz/
-   ```
-   Lalu buka `http://192.168.1.100` di browser dan login. (Jangan akses `:8000` langsung —
-   Gunicorn hanya mendengar di `127.0.0.1`, jadi lewat Nginx port 80.)
+Di server (ROOT 🟥):
+```bash
+ip -4 addr show | grep -w inet
+```
+Harus terlihat `192.168.1.100/24` pada interface LAN (mis. `eth0`/`ens18`). Jika IP server
+berbeda, ganti semua `192.168.1.100` di langkah ini dengan IP yang benar.
+
+Di PC (PowerShell):
+```powershell
+ipconfig | findstr /i "IPv4 Subnet"
+ping -n 4 192.168.1.100
+```
+PC harus satu subnet (`192.168.1.x`, mask `255.255.255.0`) dan `ping` harus balasan
+`Reply from 192.168.1.100`. Jika `Request timed out`:
+- PC dan server beda jaringan/WiFi tamu/VLAN → pindahkan PC ke jaringan LAN yang sama.
+- Ada isolasi klien (AP isolation) di WiFi → pakai kabel LAN atau matikan fitur itu.
+- Server berupa VM (Proxmox/VirtualBox/VMware) mode NAT → ubah network adapter ke **Bridged**.
+- Matikan VPN/proxy di PC yang mengalihkan trafik `192.168.x.x`.
+
+**2) Pastikan Nginx jalan & mendengarkan port 80**
+
+Di server (ROOT 🟥):
+```bash
+systemctl status nginx --no-pager
+ss -tulpn | grep ':80 '
+```
+Harus ada baris `LISTEN ... 0.0.0.0:80 ... nginx`. Jika belum:
+```bash
+nginx -t && systemctl restart nginx
+```
+
+**3) Buat vhost khusus IP (paling andal — tidak dicampur dengan vhost CloudPanel)**
+
+Di server (ROOT 🟥), salin-tempel satu blok ini:
+```bash
+cat > /etc/nginx/sites-enabled/ip-lan.conf <<'EOF'
+server {
+    listen 80;
+    server_name 192.168.1.100;
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_redirect off;
+        proxy_read_timeout 120s;
+    }
+}
+EOF
+nginx -t && systemctl reload nginx
+nginx -T 2>/dev/null | grep -n -A5 'server_name 192.168.1.100'
+```
+Perintah terakhir harus menampilkan blok `ip-lan.conf` di atas.
+
+> Jika sebelumnya Anda sudah mengedit vhost CloudPanel, tidak masalah — biarkan; vhost
+> `ip-lan.conf` yang cocok dengan `Host: 192.168.1.100` akan dipakai. Jangan mengubah nama
+> berkas menjadi selain akhiran `.conf`.
+
+**4) Buka firewall server untuk port 80**
+
+Di server (ROOT 🟥):
+```bash
+ufw status verbose
+```
+Jika `Status: active` dan `80/tcp` belum `ALLOW`:
+```bash
+ufw allow 80/tcp
+ufw allow 443/tcp
+```
+Jika memakai firewall lain/cloud (iptables, security group VPS), pastikan port 80 TCP diizinkan.
+
+**5) Atur `.env` aplikasi**
+
+Di sesi SITE USER 🟦:
+```bash
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
+git pull
+grep -n "DJANGO_SECURE_COOKIES" config/settings/prod.py
+nano .env
+```
+Pastikan `.env` berisi tiga baris ini (gabungkan dengan nilai lama, pisahkan koma tanpa spasi):
+```dotenv
+DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id,192.168.1.100
+DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id,http://192.168.1.100
+DJANGO_SECURE_COOKIES=0
+```
+> `grep` tadi harus menampilkan baris `_secure_cookies = env_bool("DJANGO_SECURE_COOKIES", True)`.
+> Jika tidak muncul, kode belum terbaru (jalankan `git pull`).
+> `DJANGO_SECURE_COOKIES=0` membuat cookie login bisa dipakai lewat HTTP LAN.
+
+**6) Restart aplikasi**
+
+Di server (ROOT 🟥):
+```bash
+systemctl restart simpan-surat simpan-surat-worker
+systemctl is-active simpan-surat simpan-surat-worker
+```
+
+**7) Uji berurutan (dari server dulu, lalu dari PC)**
+
+Di server (ROOT 🟥):
+```bash
+curl -s -o /dev/null -w "via 127.0.0.1 -> HTTP %{http_code}\n" -H "Host: 192.168.1.100" http://127.0.0.1/healthz/
+curl -s -i -H "Host: 192.168.1.100" http://127.0.0.1:8000/healthz/
+```
+- Jika `HTTP 200` dan JSON `{"status": "ok", ...}` → server siap.
+- Jika `400` → `.env` (`ALLOWED_HOSTS`) belum benar / belum restart.
+- Jika `502` → Gunicorn mati: `systemctl status simpan-surat`, `journalctl -u simpan-surat -n 30 --no-pager`.
+- Jika `curl http://127.0.0.1:8000/...` gagal → masalah aplikasi/systemd dulu, bukan LAN.
+
+Dari PC (PowerShell):
+```powershell
+Test-NetConnection 192.168.1.100 -Port 80
+curl.exe -i http://192.168.1.100/healthz/
+```
+Harus `TcpTestSucceeded : True` dan HTTP 200. Lalu buka `http://192.168.1.100` di browser
+(ketik lengkap dengan `http://`, jangan biarkan browser menambahkan `https://`; bila perlu
+pakai mode Incognito). Login dan uji unggah lampiran kecil.
+
+**8) Jika dari PC masih `ERR_CONNECTION_TIMED_OUT`**
+
+Artinya paket dari PC tidak sampai ke port 80 server. Cek:
+```powershell
+ping -n 4 192.168.1.100
+Test-NetConnection 192.168.1.100 -Port 80
+tracert -d -h 5 192.168.1.100
+```
+- `ping` gagal juga → murni jaringan (subnet beda / AP isolation / VM NAT / VPN).
+- `ping` OK tapi port 80 timeout → firewall server (`ufw status verbose`) atau firewall router
+  yang memblokir trafik LAN antarklien.
+- Coba juga dari perangkat lain (HP di WiFi/LAN yang sama) ke `http://192.168.1.100`.
+- Coba `arp -a 192.168.1.100` di PC — pastikan MAC yang muncul adalah server (bukan perangkat lain dengan IP bentrok).
 
 ---
 
