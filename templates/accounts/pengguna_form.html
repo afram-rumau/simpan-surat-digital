@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }}{% endblock %}
+{% block judul %}{{ judul }}{% endblock %}
+{% block konten %}
+<div class="mx-auto flex max-w-2xl flex-col gap-lg">
+  <div>
+    <a href="/pengguna/" class="mb-sm inline-flex items-center gap-xs font-headline text-label-lg text-primary hover:underline">
+      <i data-lucide="arrow-left" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Kembali ke Pengguna &amp; Peran
+    </a>
+    <h2 class="font-headline text-headline-lg text-primary">{{ judul }}</h2>
+  </div>
+
+  <section class="card card-pad">
+    <form method="post" novalidate class="flex flex-col gap-md">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div role="alert" class="rounded border border-error-solid/40 bg-error px-md py-sm text-body-sm text-on-error">
+        {% for galat in form.non_field_errors %}<p>{{ galat }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      <label class="flex flex-col gap-xs">
+        <span class="label-field">Nama Lengkap *</span>
+        {{ form.nama_lengkap }}
+        {{ form.nama_lengkap.errors }}
+      </label>
+      <div class="grid grid-cols-1 gap-md md:grid-cols-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Username *</span>
+          {{ form.username }}
+          {{ form.username.errors }}
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Email *</span>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </label>
+      </div>
+      <div class="grid grid-cols-1 gap-md md:grid-cols-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Peran *</span>
+          {{ form.role }}
+          {{ form.role.errors }}
+        </label>
+        <label class="flex flex-col justify-end gap-xs">
+          <span class="label-field">Status Akun</span>
+          <span class="flex h-11 items-center gap-sm rounded border border-outline-strong bg-surface px-md">
+            {{ form.is_active }}
+            <span class="text-body-sm text-on-surface">Aktif (dapat masuk ke aplikasi)</span>
+          </span>
+          {{ form.is_active.errors }}
+        </label>
+      </div>
+      {% if form.kata_sandi %}
+      <label class="flex flex-col gap-xs">
+        <span class="label-field">Kata Sandi *</span>
+        {{ form.kata_sandi }}
+        <span class="text-label-sm text-on-surface-variant">{{ form.kata_sandi.help_text }}</span>
+        {{ form.kata_sandi.errors }}
+      </label>
+      {% endif %}
+      <div class="mt-sm flex justify-end gap-sm">
+        <a href="/pengguna/" class="btn-secondary">Batal</a>
+        <button type="submit" class="btn-primary">Simpan Pengguna</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

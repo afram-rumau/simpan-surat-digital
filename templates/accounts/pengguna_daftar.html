@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Pengguna & Peran{% endblock %}
+{% block judul %}Pengguna &amp; Peran{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div class="flex flex-wrap items-center justify-between gap-md">
+    <div>
+      <h2 class="font-headline text-headline-lg text-primary">Pengguna &amp; Peran</h2>
+      <p class="text-body-sm text-on-surface-variant">Kelola akun sivitas akademika dan hak akses berbasis peran (RBAC).</p>
+    </div>
+    <a href="/pengguna/tambah/" class="btn-primary">
+      <i data-lucide="plus" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Tambah Pengguna
+    </a>
+  </div>
+
+  <section class="card card-pad">
+    <form method="get" action="/pengguna/" class="grid grid-cols-1 gap-md md:grid-cols-12 md:items-end">
+      <div class="md:col-span-5">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Pencarian</span>
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 stroke-[1.5] text-on-surface-variant" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ q }}" placeholder="Cari nama, username, atau email..." class="input pl-10">
+          </div>
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Peran</span>
+          <select name="peran" class="input pr-8" onchange="this.form.submit()">
+            <option value="">Semua Peran</option>
+            {% for nilai, label in pilihan_peran %}
+            <option value="{{ nilai }}" {% if peran_terpilih == nilai %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Status</span>
+          <select name="status" class="input pr-8" onchange="this.form.submit()">
+            <option value="">Semua Status</option>
+            <option value="aktif" {% if status_terpilih == 'aktif' %}selected{% endif %}>Aktif</option>
+            <option value="nonaktif" {% if status_terpilih == 'nonaktif' %}selected{% endif %}>Nonaktif</option>
+          </select>
+        </label>
+      </div>
+      <div class="flex items-center gap-sm md:col-span-3">
+        <button type="submit" class="btn-secondary btn-sm flex-1">Terapkan</button>
+        <a href="/pengguna/" class="btn-ghost btn-sm flex-1">Reset</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card overflow-hidden">
+    {% if page_obj %}
+    <div class="overflow-x-auto">
+      <table class="table-arsip">
+        <thead>
+          <tr>
+            <th scope="col">Nama Lengkap</th>
+            <th scope="col">Username / Email</th>
+            <th scope="col">Peran</th>
+            <th scope="col">Status</th>
+            <th scope="col">Login Terakhir</th>
+            <th scope="col" class="text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pengguna in page_obj %}
+          <tr>
+            <td>
+              <div class="flex items-center gap-sm">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-headline text-label-sm text-on-primary">{{ pengguna.inisial }}</span>
+                <span class="font-medium text-on-surface">{{ pengguna.nama_tampil }}</span>
+              </div>
+            </td>
+            <td>
+              <p class="text-body-sm text-on-surface">{{ pengguna.username }}</p>
+              <p class="text-label-sm text-on-surface-variant">{{ pengguna.email }}</p>
+            </td>
+            <td>
+              <span class="{% if pengguna.role == 'admin' %}badge-info{% elif pengguna.role == 'petugas' %}badge-sukses{% elif pengguna.role == 'pimpinan' %}badge-warning{% else %}badge-netral{% endif %}">{{ pengguna.peran_label }}</span>
+            </td>
+            <td>
+              {% if pengguna.is_active %}<span class="badge-sukses">Aktif</span>{% else %}<span class="badge-error">Nonaktif</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap font-mono text-mono-sm text-on-surface-variant tabular-nums">
+              {% if pengguna.last_login %}{{ pengguna.last_login|tgl_waktu }}{% else %}Belum pernah{% endif %}
+            </td>
+            <td>
+              <div class="flex items-center justify-end gap-xs">
+                <a href="/pengguna/{{ pengguna.pk }}/ubah/" class="btn-secondary btn-xs">Edit</a>
+                <form method="post" action="/pengguna/{{ pengguna.pk }}/reset/" class="inline"
+                      onsubmit="return confirm('Reset kata sandi {{ pengguna.nama_tampil|escapejs }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-secondary btn-xs">Reset</button>
+                </form>
+                <form method="post" action="/pengguna/{{ pengguna.pk }}/toggle/" class="inline"
+                      onsubmit="return confirm('{% if pengguna.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %} akun {{ pengguna.nama_tampil|escapejs }}?');">
+                  {% csrf_token %}
+                  {% if pengguna.is_active %}
+                  <button type="submit" class="btn-danger-outline btn-xs">Nonaktifkan</button>
+                  {% else %}
+                  <button type="submit" class="btn-secondary btn-xs">Aktifkan</button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-md border-t border-outline px-md py-md">
+      <p class="text-body-sm text-on-surface-variant tabular-nums">Menampilkan {{ mulai }}–{{ akhir }} dari {{ total|angka }} pengguna</p>
+      {% include "partials/_pagination.html" %}
+    </div>
+    {% else %}
+    {% include "partials/_empty_state.html" with judul="Tidak ada pengguna yang cocok." pesan="Ubah filter atau tambahkan pengguna baru." aksi_url="/pengguna/" aksi_label="Reset Filter" ikon="users" %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
