@@ -62,7 +62,7 @@
 
       <div class="grid grid-cols-1 gap-md sm:grid-cols-3">
         {% with warna=branding_form.warna_primary.value|default:"#0E2841" %}
-        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: '{{ warna }}' }">
+        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: $el.dataset.warna }" data-warna="{{ warna }}">
           <span class="text-label-sm text-on-surface-variant">Primary Navy</span>
           <div class="flex items-center gap-sm">
             <input type="color" :value="warna" @input="warna = $event.target.value" class="h-8 w-8 shrink-0 cursor-pointer rounded border border-outline bg-transparent p-0" aria-label="Pilih warna Primary Navy">
@@ -72,7 +72,7 @@
         </div>
         {% endwith %}
         {% with warna=branding_form.warna_accent.value|default:"#FFD100" %}
-        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: '{{ warna }}' }">
+        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: $el.dataset.warna }" data-warna="{{ warna }}">
           <span class="text-label-sm text-on-surface-variant">Hermon Gold</span>
           <div class="flex items-center gap-sm">
             <input type="color" :value="warna" @input="warna = $event.target.value" class="h-8 w-8 shrink-0 cursor-pointer rounded border border-outline bg-transparent p-0" aria-label="Pilih warna Hermon Gold">
@@ -82,7 +82,7 @@
         </div>
         {% endwith %}
         {% with warna=branding_form.warna_surface.value|default:"#FFFFFF" %}
-        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: '{{ warna }}' }">
+        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: $el.dataset.warna }" data-warna="{{ warna }}">
           <span class="text-label-sm text-on-surface-variant">Surface White</span>
           <div class="flex items-center gap-sm">
             <input type="color" :value="warna" @input="warna = $event.target.value" class="h-8 w-8 shrink-0 cursor-pointer rounded border border-outline-strong bg-transparent p-0" aria-label="Pilih warna Surface White">

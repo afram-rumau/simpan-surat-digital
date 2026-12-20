@@ -198,3 +198,15 @@ def test_disk_dan_status_pemindai_tampil(client, admin_user):
     assert "dev-noop" in isi
     assert "Karantina" in isi
     assert "Jadwal Pencadangan Mingguan" in isi
+
+
+def test_nilai_warna_tidak_valid_tidak_masuk_ekspresi_alpine(client, admin_user, settings, tmp_path):
+    settings.BRANDING_STORAGE_ROOT = tmp_path / "branding"
+    client.force_login(admin_user)
+    jahat = "'};alert(1);//"
+    respons = client.post("/pengaturan/", data_branding(warna_primary=jahat))
+    assert respons.status_code == 200
+    isi = respons.content.decode()
+    assert "x-data=\"{ warna: '" not in isi
+    assert "x-data=\"{ warna: &#x27;" not in isi
+    assert "x-data=\"{ warna: $el.dataset.warna }\"" in isi
