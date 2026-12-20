@@ -1,21 +1,43 @@
 """View daftar, detail, formulir, unduh/pratinjau, dan soft delete surat."""
 import os
+import uuid
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import peran_wajib
 from apps.arsip.akses import boleh_tambah_surat, boleh_ubah_surat, boleh_lihat_surat, surat_terlihat_qs
-from apps.arsip.forms import FilterSuratForm
-from apps.arsip.konstanta import TIPE_PRATINJAU_INLINE, label_status, nama_berkas_aman
-from apps.arsip.models import JenisAktivitas, Lampiran, Surat, TingkatAkses
+from apps.arsip.forms import FilterSuratForm, SuratForm
+from apps.arsip.konstanta import (
+    EKSTENSI_DIIZINKAN,
+    TIPE_PRATINJAU_INLINE,
+    label_akses,
+    label_status,
+    label_sumber,
+    nama_berkas_aman,
+)
+from apps.arsip.models import (
+    JenisAktivitas,
+    Lampiran,
+    StatusUnggahan,
+    Surat,
+    TingkatAkses,
+    UnggahanSementara,
+)
+from apps.arsip.services import unggahan as layanan_unggahan
 from apps.arsip.services.log import log_dari_request
+from apps.core.templatetags.ui import ukuran_berkas as format_ukuran
 
 PER_VALID = ("10", "25", "50")
 EKSTENSI_GAMBAR = ("jpg", "jpeg", "png", "webp", "gif")
@@ -251,3 +273,193 @@ def hapus(request, pk):
     )
     messages.success(request, "Surat dipindahkan ke Kotak Sampah.")
     return redirect("arsip:daftar")
+
+
+# ---------------------------------------------------------------------------
+# Tambah / Ubah surat + unggahan bertahap
+# ---------------------------------------------------------------------------
+STATUS_DITERIMA_UNGGAHAN = (
+    StatusUnggahan.MENUNGGU,
+    StatusUnggahan.MEMINDAI,
+    StatusUnggahan.BERSIH,
+)
+
+
+def _konfigurasi_unggah(request) -> dict:
+    placeholder = "00000000-0000-0000-0000-000000000000"
+
+    def _pola(nama_url: str) -> str:
+        return reverse(f"arsip:{nama_url}", args=[placeholder]).replace(placeholder, "__ID__")
+
+    return {
+        "mulaiUrl": reverse("arsip:unggahan_mulai"),
+        "potonganUrl": _pola("unggahan_potongan"),
+        "selesaiUrl": _pola("unggahan_selesai"),
+        "statusUrl": _pola("unggahan_status"),
+        "batalUrl": _pola("unggahan_batal"),
+        "csrf": get_token(request),
+        "maksTotal": int(settings.LAMPIRAN_MAKS_TOTAL_BYTES),
+        "chunkMax": 4 * 1024 * 1024,
+        "ekstensi": sorted(EKSTENSI_DIIZINKAN),
+    }
+
+
+def _konteks_form(request, form, surat) -> dict:
+    return {
+        "form": form,
+        "surat": surat,
+        "lampiran_list": list(surat.lampiran.all()) if surat is not None else [],
+        "config_unggah": _konfigurasi_unggah(request),
+    }
+
+
+def _ambil_unggahan_terpilih(request, surat=None):
+    """Validasi unggahan_ids dari POST. Kembalikan (daftar_unggahan, pesan_galat)."""
+    mentah = request.POST.getlist("unggahan_ids")
+    if not mentah:
+        return [], None
+
+    ids_valid = []
+    for nilai in mentah:
+        try:
+            ids_valid.append(uuid.UUID(str(nilai)))
+        except (ValueError, TypeError, AttributeError):
+            return [], "Lampiran tidak valid atau bukan milik Anda."
+
+    baris = {
+        u.pk: u
+        for u in UnggahanSementara.objects.filter(pk__in=ids_valid, pengguna=request.user)
+    }
+    if len(baris) != len(set(ids_valid)):
+        return [], "Lampiran tidak valid atau bukan milik Anda."
+
+    diterima = []
+    for uid in dict.fromkeys(ids_valid):
+        u = baris[uid]
+        if u.status == StatusUnggahan.DITOLAK:
+            continue
+        if u.status == StatusUnggahan.MENGUNGGAH:
+            return [], "Masih ada lampiran yang belum selesai diunggah."
+        diterima.append(u)
+
+    total = sum(u.ukuran_diklaim for u in diterima)
+    if surat is not None:
+        total += sum(l.ukuran for l in surat.lampiran.all())
+    if total > int(settings.LAMPIRAN_MAKS_TOTAL_BYTES):
+        return [], "Total lampiran melebihi batas 1 GB per surat."
+
+    diterima.sort(key=lambda u: (u.dibuat_pada, str(u.pk)))
+    return diterima, None
+
+
+def _catat_unggah_lampiran(request, surat, lampiran, user) -> None:
+    log_dari_request(
+        request,
+        JenisAktivitas.UNGGAH_LAMPIRAN,
+        objek_tipe="lampiran",
+        objek_id=str(lampiran.pk),
+        objek_label=surat.nomor_surat,
+        ringkasan=(
+            f"{format_ukuran(lampiran.ukuran)} {lampiran.ekstensi.upper() or 'BERKAS'}"
+            f" • Status: {label_status(lampiran.status_scan)}"
+        ),
+    )
+
+
+@peran_wajib(Role.ADMIN, Role.PETUGAS)
+def tambah(request):
+    if request.method == "POST":
+        form = SuratForm(request.POST, user=request.user)
+        terpilih, galat = _ambil_unggahan_terpilih(request)
+        if galat:
+            form.add_error(None, galat)
+        if form.is_valid() and not galat:
+            with transaction.atomic():
+                surat = form.save(commit=False)
+                surat.created_by = request.user
+                surat.updated_by = request.user
+                surat.save()
+                log_dari_request(
+                    request,
+                    JenisAktivitas.TAMBAH_SURAT,
+                    objek_tipe="surat",
+                    objek_id=str(surat.pk),
+                    objek_label=surat.nomor_surat,
+                    ringkasan=(
+                        f"Sumber: {label_sumber(surat.sumber)} • Akses: {label_akses(surat.tingkat_akses)}"
+                    ),
+                )
+                for u in terpilih:
+                    lampiran = layanan_unggahan.konversi_ke_lampiran(u, surat, request.user)
+                    _catat_unggah_lampiran(request, surat, lampiran, request.user)
+            messages.success(request, "Surat berhasil disimpan.")
+            return redirect("arsip:detail", pk=surat.pk)
+    else:
+        hari_ini = timezone.localdate()
+        form = SuratForm(
+            user=request.user,
+            initial={
+                "tanggal_surat": hari_ini,
+                "tanggal_diterima": hari_ini,
+                "sumber": "email",
+                "tingkat_akses": TingkatAkses.UMUM,
+            },
+        )
+    return render(request, "arsip/surat_form.html", _konteks_form(request, form, None))
+
+
+@peran_wajib(Role.ADMIN)
+def ubah(request, pk):
+    surat = get_object_or_404(Surat, pk=pk)
+    if request.method == "POST":
+        form = SuratForm(request.POST, instance=surat, user=request.user)
+        terpilih, galat = _ambil_unggahan_terpilih(request, surat=surat)
+        if galat:
+            form.add_error(None, galat)
+        if form.is_valid() and not galat:
+            with transaction.atomic():
+                surat = form.save(commit=False)
+                surat.updated_by = request.user
+                surat.save()
+                log_dari_request(
+                    request,
+                    JenisAktivitas.UBAH_SURAT,
+                    objek_tipe="surat",
+                    objek_id=str(surat.pk),
+                    objek_label=surat.nomor_surat,
+                    ringkasan=(
+                        f"Sumber: {label_sumber(surat.sumber)} • Akses: {label_akses(surat.tingkat_akses)}"
+                    ),
+                )
+                for u in terpilih:
+                    lampiran = layanan_unggahan.konversi_ke_lampiran(u, surat, request.user)
+                    _catat_unggah_lampiran(request, surat, lampiran, request.user)
+            messages.success(request, "Perubahan surat berhasil disimpan.")
+            return redirect("arsip:detail", pk=surat.pk)
+    else:
+        form = SuratForm(instance=surat, user=request.user)
+    return render(request, "arsip/surat_form.html", _konteks_form(request, form, surat))
+
+
+@peran_wajib(Role.ADMIN)
+@require_POST
+def hapus_lampiran(request, pk):
+    lampiran = get_object_or_404(Lampiran.objects.select_related("surat"), pk=pk)
+    surat = lampiran.surat
+    nama = lampiran.nama_asli
+    try:
+        if lampiran.file and lampiran.file.storage.exists(lampiran.file.name):
+            lampiran.file.storage.delete(lampiran.file.name)
+    except OSError:
+        pass
+    lampiran.delete()
+    log_dari_request(
+        request,
+        JenisAktivitas.HAPUS_LAMPIRAN,
+        objek_tipe="lampiran",
+        objek_id=str(pk),
+        objek_label=surat.nomor_surat,
+        ringkasan=f"{nama} dihapus",
+    )
+    messages.success(request, "Lampiran dihapus.")
+    return redirect("arsip:ubah", pk=surat.pk)

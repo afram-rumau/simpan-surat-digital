@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{% if surat %}Ubah Surat{% else %}Catat Surat Baru{% endif %}{% endblock %}
+{% block judul %}{% if surat %}Ubah Surat{% else %}Catat Surat Baru{% endif %}{% endblock %}
+{% block skrip %}<script defer src="{% static 'js/upload.js' %}"></script>{% endblock %}
+{% block konten %}
+<div class="mx-auto flex max-w-4xl flex-col gap-lg pb-8">
+  <div>
+    <a href="{% url 'arsip:daftar' %}" class="mb-sm inline-flex items-center gap-xs font-headline text-label-lg text-primary hover:underline">
+      <i data-lucide="arrow-left" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Kembali ke Arsip Surat
+    </a>
+    <h2 class="font-headline text-headline-lg text-primary">{% if surat %}Ubah Surat{% else %}Catat Surat Baru{% endif %}</h2>
+  </div>
+
+  <form method="post" novalidate
+        x-data="unggahanApp(JSON.parse(document.getElementById('unggahan-config').textContent))"
+        class="flex flex-col gap-lg">
+    {% csrf_token %}
+    {{ config_unggah|json_script:"unggahan-config" }}
+
+    {% if form.non_field_errors %}
+    <div role="alert" class="rounded border border-error-solid/40 bg-error px-md py-sm text-body-sm text-on-error">
+      {% for galat in form.non_field_errors %}<p>{{ galat }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 1. Metadata Dasar -->
+    <section class="card card-pad">
+      <h3 class="mb-md border-b border-outline pb-sm font-headline text-headline-md text-on-surface">1. Metadata Dasar</h3>
+      <div class="grid grid-cols-1 gap-md md:grid-cols-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Nomor Surat *</span>
+          {{ form.nomor_surat }}
+          {{ form.nomor_surat.errors }}
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Kategori *</span>
+          {{ form.kategori }}
+          {{ form.kategori.errors }}
+        </label>
+        <label class="flex flex-col gap-xs md:col-span-2">
+          <span class="label-field">Perihal *</span>
+          {{ form.perihal }}
+          {{ form.perihal.errors }}
+        </label>
+        <label class="flex flex-col gap-xs md:col-span-2">
+          <span class="label-field">Pengirim *</span>
+          {{ form.pengirim }}
+          {{ form.pengirim.errors }}
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Tanggal Surat *</span>
+          {{ form.tanggal_surat }}
+          {{ form.tanggal_surat.errors }}
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Tanggal Diterima *</span>
+          {{ form.tanggal_diterima }}
+          {{ form.tanggal_diterima.errors }}
+        </label>
+
+        <div class="flex flex-col gap-xs">
+          <span class="label-field">Sumber Penerimaan *</span>
+          <div class="grid grid-cols-3 gap-sm" role="radiogroup" aria-label="Sumber Penerimaan">
+            {% for nilai, label in form.fields.sumber.choices %}
+            <label class="flex h-11 cursor-pointer items-center justify-center gap-xs rounded border border-outline-strong bg-surface px-sm text-body-sm text-on-surface transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-container has-[:checked]:font-semibold has-[:checked]:text-primary">
+              <input type="radio" name="sumber" value="{{ nilai }}" class="peer sr-only" {% if form.sumber.value == nilai %}checked{% endif %}>
+              {% if nilai == 'email' %}<i data-lucide="mail" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+              {% elif nilai == 'whatsapp' %}<i data-lucide="message-circle" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+              {% else %}<i data-lucide="scan-line" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>{% endif %}
+              <span>{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          {{ form.sumber.errors }}
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <span class="label-field">Tingkat Akses *</span>
+          <div class="grid grid-cols-3 gap-sm" role="radiogroup" aria-label="Tingkat Akses">
+            {% for nilai, label in form.fields.tingkat_akses.choices %}
+              {% if nilai != 'sangat_rahasia' or user.is_admin %}
+              <label class="flex h-11 cursor-pointer items-center justify-center rounded border border-outline-strong bg-surface px-sm text-label-md font-semibold transition-colors
+                {% if nilai == 'internal' %}text-on-surface has-[:checked]:border-primary has-[:checked]:bg-warning has-[:checked]:text-on-warning
+                {% elif nilai == 'sangat_rahasia' %}text-on-error has-[:checked]:border-error-solid has-[:checked]:bg-error has-[:checked]:text-on-error
+                {% else %}text-on-surface has-[:checked]:border-primary has-[:checked]:bg-primary-container has-[:checked]:text-primary{% endif %}">
+                <input type="radio" name="tingkat_akses" value="{{ nilai }}" class="peer sr-only" {% if form.tingkat_akses.value == nilai %}checked{% endif %}>
+                <span>{{ label }}</span>
+              </label>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {{ form.tingkat_akses.errors }}
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Arsip Fisik & Catatan -->
+    <section class="card card-pad">
+      <h3 class="mb-md border-b border-outline pb-sm font-headline text-headline-md text-on-surface">2. Arsip Fisik &amp; Catatan</h3>
+      <div class="flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Lokasi Arsip Fisik</span>
+          {{ form.lokasi_fisik }}
+          {{ form.lokasi_fisik.errors }}
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Deskripsi / Catatan</span>
+          {{ form.deskripsi }}
+          {{ form.deskripsi.errors }}
+        </label>
+      </div>
+    </section>
+
+    <!-- 3. Lampiran Digital -->
+    <section class="card card-pad">
+      <div class="mb-md flex flex-wrap items-center justify-between gap-sm border-b border-outline pb-sm">
+        <h3 class="font-headline text-headline-md text-on-surface">3. Lampiran Digital (Maks. 1 GB/surat)</h3>
+        <span class="text-label-md font-semibold tabular-nums text-primary" x-text="'Total Ukuran: ' + ringkasanTotal">Total Ukuran: 0 B / 1,0 GB</span>
+      </div>
+
+      <div class="mb-lg h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
+        <div class="h-full rounded-full border-r-4 border-accent bg-primary transition-all duration-300" :style="'width:' + persenTotal + '%'" style="width:0%"></div>
+      </div>
+
+      <div class="mb-lg flex flex-col items-center gap-sm rounded-md border-2 border-dashed border-outline-strong bg-surface-hover p-xl text-center"
+           @dragover.prevent @drop.prevent="jatuhkan($event)">
+        <span class="flex h-12 w-12 items-center justify-center rounded-full bg-primary-container text-primary">
+          <i data-lucide="upload-cloud" class="h-6 w-6 stroke-[1.5]" aria-hidden="true"></i>
+        </span>
+        <p class="font-headline text-label-lg text-on-surface">Tarik &amp; lepas berkas (Dokumen, Gambar, ZIP, RAR — Maks. 1 GB total)</p>
+        <button type="button" class="btn-secondary btn-sm" @click="$refs.inputBerkas.click()">Pilih Berkas</button>
+        <input type="file" multiple class="sr-only" x-ref="inputBerkas" @change="pilihBerkas($event)" aria-label="Pilih berkas lampiran">
+        <p class="rounded-full bg-warning px-md py-xs text-body-sm text-on-warning">Arsip berpassword ditolak otomatis. Berkas dikarantina hingga pemindaian selesai.</p>
+      </div>
+
+      <div class="flex flex-col gap-sm" x-show="files.length > 0" x-cloak>
+        <template x-for="item in files" :key="item.kunci">
+          <div class="flex flex-wrap items-center justify-between gap-md rounded border p-md"
+               :class="item.status === 'ditolak' ? 'border-error-solid/40 bg-error/20' : 'border-outline bg-surface'">
+            <div class="flex min-w-0 items-center gap-md">
+              <i data-lucide="file-text" class="h-5 w-5 shrink-0 stroke-[1.5] text-primary" x-show="item.status !== 'ditolak'" aria-hidden="true"></i>
+              <i data-lucide="shield-alert" class="h-5 w-5 shrink-0 stroke-[1.5] text-on-error" x-show="item.status === 'ditolak'" x-cloak aria-hidden="true"></i>
+              <div class="min-w-0">
+                <p class="truncate text-body-md font-medium text-on-surface" x-text="item.nama"></p>
+                <p class="text-body-sm tabular-nums" :class="item.status === 'ditolak' ? 'text-on-error' : 'text-on-surface-variant'">
+                  <span x-text="formatUkuran(item.ukuran)"></span>
+                  <span x-show="item.status === 'mengunggah'" x-text="' • ' + item.persen + '%'"></span>
+                  <span x-show="item.status === 'ditolak'" x-text="' • ' + item.alasan"></span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-md">
+              <span class="badge" :class="badgeKelas(item)" x-text="labelStatus(item)"></span>
+              <button type="button" aria-label="Hapus berkas" @click="batal(item)" class="text-on-surface-variant hover:text-error-solid">
+                <i data-lucide="x" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+      <p x-show="galatTotal" x-text="galatTotal" x-cloak class="mt-sm text-body-sm text-error-solid" role="alert"></p>
+
+      <template x-for="item in files" :key="'h-' + item.kunci">
+        <template x-if="terima(item)">
+          <input type="hidden" name="unggahan_ids" :value="item.id">
+        </template>
+      </template>
+
+      {% if surat and lampiran_list %}
+      <div class="mt-lg flex flex-col gap-sm border-t border-outline pt-md">
+        <h4 class="font-headline text-label-lg text-on-surface">Lampiran Tersimpan</h4>
+        {% for l in lampiran_list %}
+        <div class="flex flex-wrap items-center justify-between gap-sm rounded border border-outline p-sm">
+          <div class="flex min-w-0 items-center gap-sm">
+            <i data-lucide="file-text" class="h-4 w-4 shrink-0 stroke-[1.5] text-primary" aria-hidden="true"></i>
+            <div class="min-w-0">
+              <p class="truncate text-body-sm font-medium text-on-surface">{{ l.nama_asli }}</p>
+              <p class="text-label-sm text-on-surface-variant tabular-nums">{{ l.ukuran|ukuran_berkas }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-xs">
+            <span class="{% if l.status_scan == 'bersih' %}badge-sukses{% elif l.status_scan == 'ditolak' %}badge-error{% else %}badge-warning{% endif %}">{{ l.status_scan|label_status }}</span>
+            <form method="post" action="/lampiran/{{ l.pk }}/hapus/" class="inline"
+                  onsubmit="return confirm('Hapus lampiran {{ l.nama_asli|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="btn-danger-outline btn-xs">Hapus</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <footer class="sticky bottom-0 z-20 -mx-lg mt-auto border-t border-outline bg-surface px-lg py-md">
+      <div class="mx-auto flex max-w-4xl items-center justify-end gap-md">
+        <a href="{% if surat %}/surat/{{ surat.pk }}/{% else %}/surat/{% endif %}" class="btn-secondary">Batal</a>
+        <button type="submit" class="btn-primary" :disabled="sedangMengunggah">
+          <span x-text="sedangMengunggah ? 'Mengunggah...' : 'Simpan Surat & Lampiran'">Simpan Surat &amp; Lampiran</span>
+        </button>
+      </div>
+    </footer>
+  </form>
+</div>
+{% endblock %}
