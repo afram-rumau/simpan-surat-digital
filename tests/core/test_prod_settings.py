@@ -109,6 +109,7 @@ def test_file_deploy_ada_dan_placeholder_lengkap():
     for nama in [
         "install.sh",
         "setup-systemd.sh",
+        "setup-lan.sh",
         "backup.sh",
         "restore.sh",
         "gunicorn.conf.py",
@@ -119,10 +120,14 @@ def test_file_deploy_ada_dan_placeholder_lengkap():
     ]:
         assert (folder / nama).exists(), nama
 
-    for nama in ["install.sh", "setup-systemd.sh", "backup.sh", "restore.sh"]:
+    for nama in ["install.sh", "setup-systemd.sh", "setup-lan.sh", "backup.sh", "restore.sh"]:
         isi = (folder / nama).read_text(encoding="utf-8")
         assert isi.startswith("#!/usr/bin/env bash")
         assert "set -euo pipefail" in isi
+
+    lan = (folder / "setup-lan.sh").read_text(encoding="utf-8")
+    for kunci in ["DJANGO_SECURE_COOKIES=0", "DJANGO_ALLOWED_HOSTS", "DJANGO_CSRF_TRUSTED_ORIGINS", "ip-lan.conf", "server_name"]:
+        assert kunci in lan, kunci
 
     for nama in ["simpan-surat.service.tpl", "simpan-surat-worker.service.tpl"]:
         isi = (folder / nama).read_text(encoding="utf-8")

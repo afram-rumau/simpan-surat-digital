@@ -480,149 +480,73 @@ Agar aplikasi juga bisa dibuka dari komputer lain di jaringan LAN memakai IP pri
 terenkripsi; akses internet tetap `https://arsip.stkiphermon.web.id`.
 
 Alur: `PC LAN → http://192.168.1.100 (Nginx port 80) → 127.0.0.1:8000 (Gunicorn) → Django`.
-**Jangan akses `:8000` langsung dari PC** — Gunicorn sengaja hanya mendengarkan di
-`127.0.0.1`; akses LAN harus lewat Nginx port 80.
+**Jangan akses `:8000` langsung** — Gunicorn sengaja hanya mendengarkan di `127.0.0.1`.
 
-Kerjakan berurutan dan cek hasil tiap tahap:
+#### Cara cepat: satu perintah (disarankan)
 
-**1) Pastikan IP server & jaringan LAN benar**
+Di sesi **ROOT** 🟥:
 
-Di server (ROOT 🟥):
-```bash
-ip -4 addr show | grep -w inet
-```
-Harus terlihat `192.168.1.100/24` pada interface LAN (mis. `eth0`/`ens18`). Jika IP server
-berbeda, ganti semua `192.168.1.100` di langkah ini dengan IP yang benar.
-
-Di PC (PowerShell):
-```powershell
-ipconfig | findstr /i "IPv4 Subnet"
-ping -n 4 192.168.1.100
-```
-PC harus satu subnet (`192.168.1.x`, mask `255.255.255.0`) dan `ping` harus balasan
-`Reply from 192.168.1.100`. Jika `Request timed out`:
-- PC dan server beda jaringan/WiFi tamu/VLAN → pindahkan PC ke jaringan LAN yang sama.
-- Ada isolasi klien (AP isolation) di WiFi → pakai kabel LAN atau matikan fitur itu.
-- Server berupa VM (Proxmox/VirtualBox/VMware) mode NAT → ubah network adapter ke **Bridged**.
-- Matikan VPN/proxy di PC yang mengalihkan trafik `192.168.x.x`.
-
-**2) Pastikan Nginx jalan & mendengarkan port 80**
-
-Di server (ROOT 🟥):
-```bash
-systemctl status nginx --no-pager
-ss -tulpn | grep ':80 '
-```
-Harus ada baris `LISTEN ... 0.0.0.0:80 ... nginx`. Jika belum:
-```bash
-nginx -t && systemctl restart nginx
-```
-
-**3) Buat vhost khusus IP (paling andal — tidak dicampur dengan vhost CloudPanel)**
-
-Di server (ROOT 🟥), salin-tempel satu blok ini:
-```bash
-cat > /etc/nginx/sites-enabled/ip-lan.conf <<'EOF'
-server {
-    listen 80;
-    server_name 192.168.1.100;
-    client_max_body_size 20m;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_redirect off;
-        proxy_read_timeout 120s;
-    }
-}
-EOF
-nginx -t && systemctl reload nginx
-nginx -T 2>/dev/null | grep -n -A5 'server_name 192.168.1.100'
-```
-Perintah terakhir harus menampilkan blok `ip-lan.conf` di atas.
-
-> Jika sebelumnya Anda sudah mengedit vhost CloudPanel, tidak masalah — biarkan; vhost
-> `ip-lan.conf` yang cocok dengan `Host: 192.168.1.100` akan dipakai. Jangan mengubah nama
-> berkas menjadi selain akhiran `.conf`.
-
-**4) Buka firewall server untuk port 80**
-
-Di server (ROOT 🟥):
-```bash
-ufw status verbose
-```
-Jika `Status: active` dan `80/tcp` belum `ALLOW`:
-```bash
-ufw allow 80/tcp
-ufw allow 443/tcp
-```
-Jika memakai firewall lain/cloud (iptables, security group VPS), pastikan port 80 TCP diizinkan.
-
-**5) Atur `.env` aplikasi**
-
-Di sesi SITE USER 🟦:
 ```bash
 cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 git pull
-grep -n "DJANGO_SECURE_COOKIES" config/settings/prod.py
-nano .env
-```
-Pastikan `.env` berisi tiga baris ini (gabungkan dengan nilai lama, pisahkan koma tanpa spasi):
-```dotenv
-DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id,192.168.1.100
-DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id,http://192.168.1.100
-DJANGO_SECURE_COOKIES=0
-```
-> `grep` tadi harus menampilkan baris `_secure_cookies = env_bool("DJANGO_SECURE_COOKIES", True)`.
-> Jika tidak muncul, kode belum terbaru (jalankan `git pull`).
-> `DJANGO_SECURE_COOKIES=0` membuat cookie login bisa dipakai lewat HTTP LAN.
-
-**6) Restart aplikasi**
-
-Di server (ROOT 🟥):
-```bash
-systemctl restart simpan-surat simpan-surat-worker
-systemctl is-active simpan-surat simpan-surat-worker
+bash deploy/cloudpanel/setup-lan.sh simpan-surat arsip.stkiphermon.web.id 192.168.1.100 8000
 ```
 
-**7) Uji berurutan (dari server dulu, lalu dari PC)**
+Skrip ini otomatis:
+1. menambahkan `192.168.1.100` ke `DJANGO_ALLOWED_HOSTS` dan `http://192.168.1.100` ke
+   `DJANGO_CSRF_TRUSTED_ORIGINS`, serta set `DJANGO_SECURE_COOKIES=0` di `.env`;
+2. membuat vhost Nginx `/etc/nginx/sites-enabled/ip-lan.conf` (proxy ke `127.0.0.1:8000`,
+   `client_max_body_size 20m`);
+3. mengizinkan port 80 di `ufw` bila ufw aktif;
+4. me-restart `simpan-surat` & `simpan-surat-worker`;
+5. memverifikasi `http://127.0.0.1/healthz/` dengan `Host: 192.168.1.100` (harus HTTP 200).
 
-Di server (ROOT 🟥):
-```bash
-curl -s -o /dev/null -w "via 127.0.0.1 -> HTTP %{http_code}\n" -H "Host: 192.168.1.100" http://127.0.0.1/healthz/
-curl -s -i -H "Host: 192.168.1.100" http://127.0.0.1:8000/healthz/
-```
-- Jika `HTTP 200` dan JSON `{"status": "ok", ...}` → server siap.
-- Jika `400` → `.env` (`ALLOWED_HOSTS`) belum benar / belum restart.
-- Jika `502` → Gunicorn mati: `systemctl status simpan-surat`, `journalctl -u simpan-surat -n 30 --no-pager`.
-- Jika `curl http://127.0.0.1:8000/...` gagal → masalah aplikasi/systemd dulu, bukan LAN.
+Jika Site User Anda bukan `simpan-surat`, ganti argumen pertama. Jika IP server berbeda,
+ganti argumen ketiga.
 
-Dari PC (PowerShell):
-```powershell
-Test-NetConnection 192.168.1.100 -Port 80
-curl.exe -i http://192.168.1.100/healthz/
-```
-Harus `TcpTestSucceeded : True` dan HTTP 200. Lalu buka `http://192.168.1.100` di browser
-(ketik lengkap dengan `http://`, jangan biarkan browser menambahkan `https://`; bila perlu
-pakai mode Incognito). Login dan uji unggah lampiran kecil.
+#### Uji dari PC di jaringan LAN yang sama
 
-**8) Jika dari PC masih `ERR_CONNECTION_TIMED_OUT`**
-
-Artinya paket dari PC tidak sampai ke port 80 server. Cek:
 ```powershell
 ping -n 4 192.168.1.100
 Test-NetConnection 192.168.1.100 -Port 80
-tracert -d -h 5 192.168.1.100
+curl.exe -i http://192.168.1.100/healthz/
 ```
-- `ping` gagal juga → murni jaringan (subnet beda / AP isolation / VM NAT / VPN).
-- `ping` OK tapi port 80 timeout → firewall server (`ufw status verbose`) atau firewall router
-  yang memblokir trafik LAN antarklien.
-- Coba juga dari perangkat lain (HP di WiFi/LAN yang sama) ke `http://192.168.1.100`.
-- Coba `arp -a 192.168.1.100` di PC — pastikan MAC yang muncul adalah server (bukan perangkat lain dengan IP bentrok).
+
+Harus `TcpTestSucceeded : True` dan HTTP 200 `{"status": "ok", ...}`. Lalu buka di browser:
+**`http://192.168.1.100`** (tanpa `:8000`, tulis lengkap dengan `http://`; gunakan Incognito
+bila browser memaksa https). Login dan uji unggah lampiran kecil.
+
+#### Jika masih gagal
+
+Cek di server (ROOT 🟥):
+```bash
+ip -4 addr show | grep -w inet          # pastikan server benar 192.168.1.100/24
+cat /etc/nginx/sites-enabled/ip-lan.conf
+systemctl status nginx simpan-surat --no-pager
+ss -tulpn | grep ':80 '
+ufw status verbose
+grep -E 'ALLOWED_HOSTS|CSRF_TRUSTED|SECURE_COOKIES' /home/simpan-surat/htdocs/arsip.stkiphermon.web.id/.env
+curl -s -i -H "Host: 192.168.1.100" http://127.0.0.1/healthz/
+```
+
+- **`400`** → `.env` belum benar / layanan belum restart (`systemctl restart simpan-surat`).
+- **`502`** → Gunicorn mati: `journalctl -u simpan-surat -n 30 --no-pager`.
+- **Dari PC `ERR_CONNECTION_TIMED_OUT`** (sementara dari server `curl` OK) → masalah jaringan/firewall:
+  - PC harus satu subnet (`192.168.1.x`, mask `255.255.255.0`); cek `ipconfig`.
+  - WiFi tamu / AP isolation → sambungkan ke LAN/WiFi utama atau pakai kabel.
+  - Matikan VPN/proxy di PC.
+  - Server berupa VM (Proxmox/VirtualBox/VMware) mode NAT → ubah adapter ke **Bridged**.
+  - Firewall router memblokir trafik antarklien LAN.
+  - `ping -n 4 192.168.1.100` gagal → murni jaringan; `ping` OK tapi port 80 timeout → firewall server (`ufw status verbose`).
+
+#### Opsional: akses langsung `http://192.168.1.100:8000`
+Tidak disarankan (melewati Nginx, tanpa HTTPS). Jika tetap diperlukan: tambahkan
+`GUNICORN_BIND_HOST=0.0.0.0` di `.env` (sesi SITE USER 🟦), lalu di ROOT:
+```bash
+ufw allow 8000/tcp
+systemctl restart simpan-surat
+```
+Kembalikan ke `127.0.0.1` (hapus baris) setelah akses port 80 berhasil.
 
 ---
 
@@ -824,6 +748,9 @@ DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_adm
 bash /home/simpan-surat/htdocs/arsip.stkiphermon.web.id/deploy/cloudpanel/setup-systemd.sh \
   simpan-surat arsip.stkiphermon.web.id 8000
 sudo systemctl restart simpan-surat simpan-surat-worker          # restart aplikasi
+# aktifkan akses LAN (IP privat) lewat Nginx port 80:
+sudo bash /home/simpan-surat/htdocs/arsip.stkiphermon.web.id/deploy/cloudpanel/setup-lan.sh \
+  simpan-surat arsip.stkiphermon.web.id 192.168.1.100 8000
 sudo systemctl status simpan-surat simpan-surat-worker cloudflared --no-pager
 journalctl -u simpan-surat -f                                    # log aplikasi
 journalctl -u cloudflared -f                                     # log tunnel

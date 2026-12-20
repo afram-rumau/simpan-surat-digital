@@ -68,4 +68,5 @@ Instalasi selesai. Langkah berikutnya (lihat docs/DEPLOYMENT-CLOUDPANEL.md):
   3. SSL Let's Encrypt di CloudPanel (SSL/TLS).
   4. ClamAV: pasang clamav-daemon, aktifkan TCPSocket 3310 / TCPAddr 127.0.0.1.
   5. Backup mingguan: atur deploy/cloudpanel/backup.env lalu cron 0 2 * * 0.
+6. Akses LAN (root): sudo bash deploy/cloudpanel/setup-lan.sh <site_user> <domain> <ip_lan> <app_port>
 CATATAN
