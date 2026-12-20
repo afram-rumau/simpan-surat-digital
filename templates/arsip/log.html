@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Log Aktivitas{% endblock %}
+{% block judul %}Log Aktivitas{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div class="flex flex-wrap items-center gap-md">
+    <h2 class="font-headline text-headline-lg text-primary">Log Aktivitas</h2>
+    <span class="rounded-full bg-primary px-md py-xs text-label-sm text-on-primary">Read-Only / Append-Only Audit Trail</span>
+  </div>
+
+  <section class="card card-pad">
+    <form method="get" action="/log/" class="grid grid-cols-1 gap-md md:grid-cols-12 md:items-end">
+      <div class="md:col-span-3">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Pencarian</span>
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 stroke-[1.5] text-on-surface-variant" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ q }}" placeholder="Cari objek atau ringkasan..." class="input input-sm pl-10">
+          </div>
+        </label>
+      </div>
+      <div class="md:col-span-3">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Jenis Aktivitas</span>
+          <select name="jenis" class="input input-sm pr-8">
+            <option value="">Semua Aktivitas</option>
+            {% for nilai, label in pilihan_jenis %}
+            <option value="{{ nilai }}" {% if jenis_terpilih == nilai %}selected{% endif %}>{{ nilai }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Pengguna</span>
+          <select name="pengguna" class="input input-sm pr-8">
+            <option value="">Semua Pengguna</option>
+            {% for p in daftar_pengguna %}
+            <option value="{{ p.pk }}" {% if pengguna_terpilih == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.nama_tampil }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="md:col-span-1">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Dari</span>
+          <input type="date" name="dari" value="{{ dari }}" class="input input-sm">
+        </label>
+      </div>
+      <div class="md:col-span-1">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Sampai</span>
+          <input type="date" name="sampai" value="{{ sampai }}" class="input input-sm">
+        </label>
+      </div>
+      <div class="flex items-center gap-sm md:col-span-2">
+        <button type="submit" class="btn-secondary btn-sm flex-1">Terapkan</button>
+        <a href="/log/" class="btn-ghost btn-sm flex-1">Reset</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card overflow-hidden">
+    {% if page_obj %}
+    <div class="overflow-x-auto">
+      <table class="table-arsip">
+        <thead>
+          <tr>
+            <th scope="col">Timestamp</th>
+            <th scope="col">Pengguna</th>
+            <th scope="col">Peran</th>
+            <th scope="col">Jenis Aktivitas</th>
+            <th scope="col">Objek Target</th>
+            <th scope="col">Ringkasan Metadata</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in page_obj %}
+          <tr>
+            <td class="whitespace-nowrap font-mono text-mono-sm text-on-surface-variant tabular-nums">{{ log.waktu|tgl_waktu_detik }}</td>
+            <td class="whitespace-nowrap font-medium text-on-surface">{{ log.nama_snapshot|default:"—" }}</td>
+            <td class="whitespace-nowrap text-on-surface-variant">{{ log.peran_snapshot|default:"—" }}</td>
+            <td class="whitespace-nowrap"><span class="{{ log.jenis|warna_jenis }} font-mono">{{ log.jenis }}</span></td>
+            <td class="font-mono text-mono-sm text-primary tabular-nums">
+              {% if log.objek_label %}{{ log.objek_label }}{% elif log.objek_tipe %}{{ log.objek_tipe }}#{{ log.objek_id }}{% else %}—{% endif %}
+            </td>
+            <td class="max-w-md text-on-surface-variant">{{ log.ringkasan|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-md border-t border-outline px-md py-md">
+      <div class="flex flex-wrap items-center gap-md">
+        <p class="text-body-sm text-on-surface-variant tabular-nums">Menampilkan {{ mulai }}–{{ akhir }} dari {{ total|angka }} aktivitas</p>
+        <form method="get" action="/log/" class="flex items-center gap-sm text-body-sm text-on-surface-variant">
+          {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+          {% if jenis_terpilih %}<input type="hidden" name="jenis" value="{{ jenis_terpilih }}">{% endif %}
+          {% if pengguna_terpilih %}<input type="hidden" name="pengguna" value="{{ pengguna_terpilih }}">{% endif %}
+          {% if dari %}<input type="hidden" name="dari" value="{{ dari }}">{% endif %}
+          {% if sampai %}<input type="hidden" name="sampai" value="{{ sampai }}">{% endif %}
+          <label class="flex items-center gap-sm">
+            Baris per halaman
+            <select name="per" class="input input-sm w-20" onchange="this.form.submit()">
+              <option value="25" {% if per == "25" %}selected{% endif %}>25</option>
+              <option value="50" {% if per == "50" %}selected{% endif %}>50</option>
+              <option value="100" {% if per == "100" %}selected{% endif %}>100</option>
+            </select>
+          </label>
+        </form>
+      </div>
+      {% include "partials/_pagination.html" %}
+    </div>
+    {% else %}
+    {% include "partials/_empty_state.html" with judul="Belum ada aktivitas yang tercatat." pesan="Aktivitas pengguna akan tercatat otomatis di sini." ikon="scroll-text" %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
