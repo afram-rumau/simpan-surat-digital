@@ -1,0 +1,56 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ judul_halaman|default:"Beranda" }}{% endblock %} — {{ pengaturan.nama_aplikasi }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>:root{--c-primary: {{ pengaturan.primary_rgb }}; --c-accent: {{ pengaturan.accent_rgb }}; --c-surface: {{ pengaturan.surface_rgb }};}</style>
+</head>
+<body class="bg-surface-muted font-body text-on-surface antialiased" x-data="{ drawer: false }" @keydown.escape.window="drawer = false">
+  <div class="flex min-h-screen bg-surface-muted">
+    {% include "partials/_sidebar.html" %}
+    <div class="fixed inset-0 z-30 bg-primary/40 lg:hidden" x-show="drawer" x-transition.opacity @click="drawer = false" x-cloak aria-hidden="true"></div>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-md border-b border-outline bg-surface px-lg">
+        <div class="flex min-w-0 items-center gap-md">
+          <button type="button" class="flex h-9 w-9 items-center justify-center rounded border border-outline text-primary lg:hidden" @click="drawer = true" aria-label="Buka menu navigasi">
+            <i data-lucide="menu" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+          </button>
+          <h1 class="truncate font-headline text-headline-md text-primary">{% block judul %}{{ judul_halaman|default:"Simpan Surat Digital" }}{% endblock %}</h1>
+          {% if user.is_authenticated %}
+          <span class="hidden shrink-0 rounded-full bg-primary px-sm py-xs text-label-sm text-on-primary sm:inline-flex">{{ user.peran_label }}</span>
+          {% endif %}
+        </div>
+
+        <div class="flex items-center gap-md">
+          <form action="/surat/" method="get" role="search" class="relative hidden w-72 items-center md:flex">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 stroke-[1.5] text-on-surface-variant" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Cari cepat nomor atau perihal..."
+                   aria-label="Cari cepat arsip surat"
+                   class="h-9 w-full rounded border border-outline bg-surface-muted pl-9 pr-md text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20">
+          </form>
+          {% if user.is_authenticated %}
+          <div class="flex items-center gap-sm border-l border-outline pl-md">
+            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-headline text-label-sm text-on-primary">{{ user.inisial }}</div>
+            <span class="hidden text-body-sm font-medium text-on-surface sm:inline">{{ user.nama_tampil }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </header>
+
+      {% include "partials/_messages.html" %}
+      <main class="flex-1 p-lg">
+        {% block konten %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script defer src="{% static 'vendor/lucide.min.js' %}"></script>
+  <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+  {% block skrip %}{% endblock %}
+  <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+</body>
+</html>

@@ -1,5 +1,9 @@
 from django.urls import path
 
+from apps.arsip.views.beranda import beranda
+
 app_name = "arsip"
 
-urlpatterns: list = []
+urlpatterns = [
+    path("", beranda, name="beranda"),
+]

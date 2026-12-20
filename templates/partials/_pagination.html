@@ -1,0 +1,28 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<nav aria-label="Navigasi halaman" class="flex flex-wrap items-center gap-xs">
+  {% if page_obj.has_previous %}
+  <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+     class="inline-flex h-9 items-center rounded-full border border-outline bg-surface px-md text-body-sm text-primary transition-colors hover:bg-surface-hover">Sebelumnya</a>
+  {% else %}
+  <span class="inline-flex h-9 items-center rounded-full border border-outline bg-surface px-md text-body-sm text-on-surface-variant/50" aria-disabled="true">Sebelumnya</span>
+  {% endif %}
+
+  {% for nomor in page_obj.paginator.page_range %}
+    {% if nomor == page_obj.number %}
+    <span aria-current="page" class="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-primary px-sm text-label-md text-on-primary tabular-nums">{{ nomor }}</span>
+    {% elif nomor == 1 or nomor == page_obj.paginator.num_pages or nomor >= page_obj.number|add:-1 and nomor <= page_obj.number|add:1 %}
+    <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ nomor }}"
+       class="inline-flex h-9 min-w-9 items-center justify-center rounded-full border border-outline bg-surface px-sm text-label-md text-primary tabular-nums transition-colors hover:bg-surface-hover">{{ nomor }}</a>
+    {% elif nomor == 2 and page_obj.number > 3 or nomor == page_obj.paginator.num_pages|add:-1 and page_obj.number < page_obj.paginator.num_pages|add:-2 %}
+    <span class="px-xs text-on-surface-variant">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if page_obj.has_next %}
+  <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+     class="inline-flex h-9 items-center rounded-full border border-outline bg-surface px-md text-body-sm text-primary transition-colors hover:bg-surface-hover">Berikutnya</a>
+  {% else %}
+  <span class="inline-flex h-9 items-center rounded-full border border-outline bg-surface px-md text-body-sm text-on-surface-variant/50" aria-disabled="true">Berikutnya</span>
+  {% endif %}
+</nav>
+{% endif %}

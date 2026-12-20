@@ -1,0 +1,10 @@
+<div class="flex flex-col items-center gap-md px-lg py-2xl text-center">
+  <span class="flex h-12 w-12 items-center justify-center rounded-full bg-primary-container text-primary">
+    <i data-lucide="{{ ikon|default:'inbox' }}" class="h-6 w-6 stroke-[1.5]" aria-hidden="true"></i>
+  </span>
+  <div class="flex max-w-md flex-col gap-xs">
+    <p class="font-headline text-headline-sm text-on-surface">{{ judul|default:"Belum ada data" }}</p>
+    {% if pesan %}<p class="text-body-sm text-on-surface-variant">{{ pesan }}</p>{% endif %}
+  </div>
+  {% if aksi_url %}<a href="{{ aksi_url }}" class="btn-secondary btn-sm">{{ aksi_label|default:"Reset Filter" }}</a>{% endif %}
+</div>

@@ -1,0 +1,12 @@
+{% extends "base_auth.html" %}
+{% block title %}Terjadi Kesalahan{% endblock %}
+{% block konten %}
+<section class="w-full max-w-md rounded-lg border border-outline bg-surface p-2xl text-center shadow-soft">
+  <p class="font-headline text-display-md text-primary">500</p>
+  <h1 class="mt-sm font-headline text-headline-md text-on-surface">Terjadi Kesalahan</h1>
+  <p class="mt-sm text-body-sm text-on-surface-variant">Sistem mengalami gangguan saat memproses permintaan Anda. Silakan coba lagi beberapa saat lagi atau hubungi Administrator.</p>
+  <div class="mt-lg flex justify-center gap-sm">
+    <a href="/" class="btn-primary btn-sm">Kembali ke Beranda</a>
+  </div>
+</section>
+{% endblock %}

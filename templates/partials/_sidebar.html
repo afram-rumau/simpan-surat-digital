@@ -1,0 +1,79 @@
+{% load static ui %}
+<aside id="sidebar-utama"
+       class="flex w-60 shrink-0 flex-col justify-between border-r border-primary-hover bg-primary text-on-primary max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:-translate-x-full max-lg:overflow-y-auto max-lg:transition-transform max-lg:duration-200 lg:static"
+       x-bind:class="drawer && 'max-lg:!translate-x-0'"
+       aria-label="Sidebar navigasi">
+  <div>
+    <div class="flex items-center gap-sm border-b-[3px] border-accent bg-surface p-md">
+      <img src="{% static 'img/branding/logo-horizontal.png' %}" alt="Logo Simpan Surat Digital" class="h-9 w-9 shrink-0 object-contain">
+      <div class="flex min-w-0 flex-col">
+        <span class="font-headline text-label-md font-bold leading-tight text-primary">Simpan Surat Digital</span>
+        <span class="my-0.5 h-0.5 w-full bg-accent"></span>
+        <span class="text-label-sm font-semibold uppercase tracking-wider text-primary">STKIP Hermon Timika</span>
+      </div>
+    </div>
+
+    <nav aria-label="Navigasi Utama" class="flex flex-col gap-xs py-md">
+      {% if not user.is_pengguna %}
+      <a href="/dashboard/" class="{% if request.resolver_match.url_name == 'dashboard' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="layout-dashboard" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'dashboard' %}text-accent{% endif %}" aria-hidden="true"></i>
+        <span>Dashboard</span>
+      </a>
+      {% endif %}
+      <a href="/surat/" class="{% if request.resolver_match.url_name == 'daftar' or request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'tambah' or request.resolver_match.url_name == 'ubah' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="archive" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'daftar' or request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'tambah' or request.resolver_match.url_name == 'ubah' %}text-accent{% endif %}" aria-hidden="true"></i>
+        <span>Arsip Surat</span>
+      </a>
+      {% if user.is_admin or user.is_petugas %}
+      <a href="/surat/tambah/" class="{% if request.resolver_match.url_name == 'tambah' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="file-plus-2" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'tambah' %}text-accent{% endif %}" aria-hidden="true"></i>
+        <span>Tambah Surat</span>
+      </a>
+      {% endif %}
+      {% if user.is_admin %}
+      <a href="/sampah/" class="{% if request.resolver_match.url_name == 'sampah' %}nav-item-active{% else %}nav-item{% endif %} justify-between">
+        <span class="flex items-center gap-sm">
+          <i data-lucide="trash-2" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'sampah' %}text-accent{% endif %}" aria-hidden="true"></i>
+          <span>Kotak Sampah</span>
+        </span>
+        {% if jumlah_sampah %}
+        <span class="inline-flex h-5 min-w-6 items-center justify-center rounded-full bg-accent px-xs tabular-nums text-on-accent">
+          <span class="text-label-sm">{{ jumlah_sampah }}</span>
+        </span>
+        {% endif %}
+      </a>
+
+      <div class="px-md pb-xs pt-md">
+        <span class="text-label-sm uppercase tracking-wider text-on-primary/60">Administrasi</span>
+      </div>
+
+      <a href="/kategori/" class="{% if request.resolver_match.url_name == 'kategori_daftar' or request.resolver_match.url_name == 'kategori_tambah' or request.resolver_match.url_name == 'kategori_ubah' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="tags" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'kategori_daftar' or request.resolver_match.url_name == 'kategori_tambah' or request.resolver_match.url_name == 'kategori_ubah' %}text-accent{% endif %}" aria-hidden="true"></i>
+        <span>Kategori</span>
+      </a>
+      <a href="/pengguna/" class="{% if request.resolver_match.url_name == 'pengguna_daftar' or request.resolver_match.url_name == 'pengguna_tambah' or request.resolver_match.url_name == 'pengguna_ubah' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="users" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+        <span>Pengguna &amp; Peran</span>
+      </a>
+      <a href="/log/" class="{% if request.resolver_match.url_name == 'log' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="scroll-text" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'log' %}text-accent{% endif %}" aria-hidden="true"></i>
+        <span>Log Aktivitas</span>
+      </a>
+      <a href="/pengaturan/" class="{% if request.resolver_match.url_name == 'pengaturan' %}nav-item-active{% else %}nav-item{% endif %}">
+        <i data-lucide="settings" class="h-4 w-4 stroke-[1.5] {% if request.resolver_match.url_name == 'pengaturan' %}text-accent{% endif %}" aria-hidden="true"></i>
+        <span>Pengaturan &amp; Branding</span>
+      </a>
+      {% endif %}
+    </nav>
+  </div>
+
+  <div class="border-t border-on-primary/10 p-md">
+    <form method="post" action="/keluar/">
+      {% csrf_token %}
+      <button type="submit" class="flex h-10 w-full items-center justify-center gap-sm rounded bg-error/15 px-md text-error transition-colors hover:bg-error/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <i data-lucide="log-out" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+        <span class="font-headline text-label-lg">Keluar</span>
+      </button>
+    </form>
+  </div>
+</aside>
