@@ -1,7 +1,11 @@
 # Panduan Deployment — CloudPanel
 
 Panduan langkah demi langkah memasang **Simpan Surat Digital** di server lokal Ubuntu + **CloudPanel v2**
-(Nginx, MySQL 8 / MariaDB 10.11+, Python 3.12, systemd).
+(Nginx, MySQL 8 / MariaDB 10.11+, Python 3.12, systemd) dengan domain `arsip.stkiphermon.web.id`.
+
+> **Server lokal tanpa IP publik?** Ikuti **`docs/PANDUAN-INSTALASI-PEMULA.md`** — panduan
+> utamanya memakai **Cloudflare Tunnel** (tanpa IP publik, tanpa Let's Encrypt CloudPanel).
+> Dokumen ini tetap berlaku untuk server dengan IP publik / akses langsung Nginx.
 
 > Ringkas: buat database, buat **Python Site** di CloudPanel, unggah kode, isi `.env`,
 > jalankan `install.sh`, pasang layanan systemd, sesuaikan vhost, pasang ClamAV, atur Google OAuth,
@@ -10,7 +14,7 @@ Panduan langkah demi langkah memasang **Simpan Surat Digital** di server lokal U
 ## 0. Prasyarat
 
 - Server Ubuntu 24.04 (disarankan) dengan CloudPanel terpasang dan dapat diakses via `https://IP:8443`.
-- Domain/subdomain (mis. `arsip.stkiphermontimika.ac.id`) dengan **A record** mengarah ke IP server.
+- Domain/subdomain (mis. `arsip.stkiphermon.web.id`) dengan **A record** mengarah ke IP server.
 - Akses SSH sebagai **site user** CloudPanel (dan akses `sudo`/root untuk systemd, ClamAV, vhost).
 - Paket sistem untuk kompilasi `mysqlclient` & Pillow (sekali saja, sebagai root):
 
@@ -31,12 +35,12 @@ CloudPanel → **Databases → Add Database**:
 
 CloudPanel → **Sites → + Add Site → Create a Python Site**:
 
-- Domain Name: `arsip.stkiphermontimika.ac.id`
+- Domain Name: `arsip.stkiphermon.web.id`
 - Python Version: **3.12**
 - App Port: **8000** (catat; harus sama dengan `APP_PORT` di `.env`)
-- Site User: `stkiphermontimika-arsip` (atau nama yang dibuat CloudPanel), simpan password SSH-nya.
+- Site User: `stkiphermon-arsip` (atau nama yang dibuat CloudPanel), simpan password SSH-nya.
 
-Direktori aplikasi: `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id`.
+Direktori aplikasi: `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id`.
 
 ## 3. Unggah Kode Aplikasi
 
@@ -44,8 +48,8 @@ Login SSH sebagai site user, lalu unggah proyek ke direktori aplikasi (via Git, 
 Contoh dengan Git:
 
 ```bash
-ssh stkiphermontimika-arsip@IP_SERVER
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+ssh stkiphermon-arsip@IP_SERVER
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 git clone https://github.com/afram-rumau/simpan-surat-digital.git .
 # atau ekstrak arsip proyek ke folder ini
 ```
@@ -55,7 +59,7 @@ Pastikan folder `static/css/app.css`, `deploy/`, `manage.py` ada di direktori te
 ## 4. Konfigurasi `.env`
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 cp deploy/cloudpanel/.env.example .env
 chmod 600 .env
 nano .env
@@ -67,12 +71,12 @@ Isi minimal yang wajib disesuaikan:
 |---|---|
 | `DJANGO_SETTINGS_MODULE` | `config.settings.prod` |
 | `DJANGO_SECRET_KEY` | hasil `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
-| `DJANGO_ALLOWED_HOSTS` | `arsip.stkiphermontimika.ac.id` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://arsip.stkiphermontimika.ac.id` |
+| `DJANGO_ALLOWED_HOSTS` | `arsip.stkiphermon.web.id` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://arsip.stkiphermon.web.id` |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | sesuai langkah 1 |
 | `APP_PORT` | `8000` |
-| `PRIVATE_STORAGE_ROOT` | `/home/stkiphermontimika-arsip/data/simpan-surat/private` |
-| `BRANDING_STORAGE_ROOT` | `/home/stkiphermontimika-arsip/data/simpan-surat/branding` |
+| `PRIVATE_STORAGE_ROOT` | `/home/stkiphermon-arsip/data/simpan-surat/private` |
+| `BRANDING_STORAGE_ROOT` | `/home/stkiphermon-arsip/data/simpan-surat/branding` |
 | `SCAN_BACKEND` | `clamd` (produksi; **jangan** `dev-noop`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | lihat langkah 9 (boleh diisi nanti) |
 
@@ -81,7 +85,7 @@ Folder penyimpanan privat sengaja **di luar** `htdocs` agar lampiran tidak bisa 
 ## 5. Jalankan Skrip Instalasi
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 bash deploy/cloudpanel/install.sh
 ```
 
@@ -91,7 +95,7 @@ membuat folder penyimpanan, menjalankan `migrate`, `collectstatic`, `createcache
 Buat akun Administrator pertama (bila belum diisi `ADMIN_*` di `.env`):
 
 ```bash
-DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin --username admin --email admin@stkiphermontimika.ac.id --password 'SandiKuatAnda123' --nama "Administrator"
+DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin --username admin --email admin@stkiphermon.web.id --password 'SandiKuatAnda123' --nama "Administrator"
 ```
 
 Alternatif: isi `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAMA` di `.env`, lalu jalankan `install.sh` lagi.
@@ -101,8 +105,8 @@ Alternatif: isi `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAMA` 
 Sebagai root/sudo:
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
-sudo bash deploy/cloudpanel/setup-systemd.sh stkiphermontimika-arsip arsip.stkiphermontimika.ac.id 8000
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+sudo bash deploy/cloudpanel/setup-systemd.sh stkiphermon-arsip arsip.stkiphermon.web.id 8000
 ```
 
 Perintah ini menyalin `simpan-surat.service` (Gunicorn di `127.0.0.1:8000`) dan
@@ -129,7 +133,7 @@ Ini diperlukan karena unggahan dikirim per potongan ±4 MB.
 ## 8. SSL (HTTPS)
 
 CloudPanel → Sites → situs → **SSL/TLS → Actions → New Let's Encrypt Certificate**.
-Pastikan `https://arsip.stkiphermontimika.ac.id/healthz/` mengembalikan `{"status": "ok", "db": "ok", ...}`.
+Pastikan `https://arsip.stkiphermon.web.id/healthz/` mengembalikan `{"status": "ok", "db": "ok", ...}`.
 
 ## 9. Login dengan Google (Google OAuth 2.0)
 
@@ -140,7 +144,7 @@ Pastikan `https://arsip.stkiphermontimika.ac.id/healthz/` mengembalikan `{"statu
 3. **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
    - Application type: **Web application**
    - Name: `Simpan Surat Digital`
-   - **Authorized redirect URIs**: `https://arsip.stkiphermontimika.ac.id/auth/google/callback/`
+   - **Authorized redirect URIs**: `https://arsip.stkiphermon.web.id/auth/google/callback/`
 4. Salin **Client ID** dan **Client secret** ke `.env`:
 
 ```bash
@@ -197,21 +201,21 @@ nano deploy/cloudpanel/backup.env   # BACKUP_DIR, BACKUP_KEEP=4, BACKUP_GPG_RECI
 4. Tambahkan cron site user (crontab -e) — setiap Minggu 02:00 waktu server:
 
 ```cron
-0 2 * * 0 cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermontimika-arsip/logs/backup.log 2>&1
+0 2 * * 0 cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermon-arsip/logs/backup.log 2>&1
 ```
 
 5. Uji pemulihan secara berkala: lihat `docs/OPERATIONS.md`.
 
 ## 12. Pemantauan
 
-- Health check: `GET https://arsip.stkiphermontimika.ac.id/healthz/` → HTTP 200 `{"status":"ok","db":"ok","waktu":...}`.
+- Health check: `GET https://arsip.stkiphermon.web.id/healthz/` → HTTP 200 `{"status":"ok","db":"ok","waktu":...}`.
 - Log aplikasi: `journalctl -u simpan-surat -u simpan-surat-worker -f`.
 - Halaman **Pengaturan & Branding** menampilkan kapasitas disk, status pemindai, dan jumlah lampiran karantina.
 
 ## 13. Pembaruan (Upgrade)
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 git pull            # atau unggah kode baru
 bash deploy/cloudpanel/install.sh     # pip install, migrate, collectstatic
 sudo systemctl restart simpan-surat simpan-surat-worker

@@ -1,19 +1,29 @@
 # Panduan Instalasi dari Nol — Simpan Surat Digital
-## untuk pemula, di server baru dengan CloudPanel
+## Domain `arsip.stkiphermon.web.id` · Server lokal + CloudPanel + Cloudflare Tunnel (untuk pemula)
 
-**Domain:** `https://arsip.stkiphermontimika.ac.id`
+**Domain:** `https://arsip.stkiphermon.web.id`
 **Repositori:** `https://github.com/afram-rumau/simpan-surat-digital`
-**Ringkasan aplikasi:** Django 5.2 (Python 3.12+) + MySQL/MariaDB, dijalankan oleh Gunicorn (systemd) di belakang Nginx milik CloudPanel.
+**Aplikasi:** Django 5.2 (Python 3.12+) + MySQL/MariaDB, dijalankan Gunicorn (systemd) di port `127.0.0.1:8000`.
 
-> **Cara memakai panduan ini:** kerjakan **berurutan dari Langkah 1 sampai 16**. Setiap
-> perintah dituliskan apa adanya — salin-tempel (copy-paste). Bagian yang perlu Anda ganti
-> ditandai dengan `IP_SERVER`, `SandiKuatAnda123`, dsb.
+> **Revisi penting dalam panduan ini:**
+> - Server berada di **jaringan lokal** (IP privat, mis. `192.168.1.100`), jadi tidak bisa diakses
+>   langsung dari internet. Akses publik memakai **Cloudflare Tunnel** — tanpa IP publik,
+>   tanpa port forwarding, dan **tanpa Let's Encrypt CloudPanel** (HTTPS ditangani Cloudflare).
+> - **Site User** CloudPanel di server ini adalah **`stkiphermon-arsip`**. Nama ini dipakai di
+>   seluruh panduan. Jika CloudPanel membuat nama lain (cek `ls /home`), ganti semua tulisan
+>   `stkiphermon-arsip` dengan nama tersebut — terutama argumen `setup-systemd.sh` dan path
+>   di `.env`. Salah Site User = error `Permission denied: .../.env`.
+> - **Jika aplikasi sudah terpasang di domain lama** (`arsip.stkiphermontimika.ac.id`,
+>   Site User `stkiphermontimika-arsip`): Anda tidak harus mengulang dari nol — lihat
+>   **Lampiran B**.
+> - Jika memakai **IP publik + port forwarding** (bukan tunnel), lihat **Lampiran C**.
+
+> **Cara memakai panduan ini:** kerjakan **berurutan dari Tahap 0 sampai 15**. Salin-tempel
+> perintahnya. Bagian yang perlu diganti ditandai `IP_SERVER`, `SandiKuatAnda123`, dsb.
 >
 > **Dua jenis sesi SSH:**
-> - 🟦 **Sesi SITE USER** — login sebagai `stkiphermontimika-arsip` (Site User yang dibuat CloudPanel). Semua perintah
->   yang tidak diawali `sudo` dijalankan di sini.
-> - 🟥 **Sesi ROOT** — login sebagai `root` (atau user yang punya `sudo`). Semua perintah
->   yang diawali `sudo` / instalasi paket sistem dijalankan di sini.
+> - 🟦 **Sesi SITE USER** — login sebagai `stkiphermon-arsip`.
+> - 🟥 **Sesi ROOT** — login sebagai `root` (atau user dengan `sudo`).
 >
 > Jangan jalankan `install.sh` dengan `sudo`/root — cukup sebagai site user.
 
@@ -22,37 +32,41 @@
 ## Daftar Isi
 
 0. [Gambaran besar & yang perlu disiapkan](#0-gambaran-besar--yang-perlu-disiapkan)
-1. [Arahkan domain ke server (DNS)](#1-arahkan-domain-ke-server-dns)
+1. [Pindahkan domain `stkiphermon.web.id` ke Cloudflare](#1-pindahkan-domain-stkiphermonwebid-ke-cloudflare)
 2. [Masuk ke CloudPanel & buat database](#2-masuk-ke-cloudpanel--buat-database)
-3. [Buat Python Site di CloudPanel](#3-buat-python-site-di-cloudpanel)
+3. [Buat Python Site untuk `arsip.stkiphermon.web.id`](#3-buat-python-site-untuk-arsipstkiphermonwebid)
 4. [Login SSH & pasang paket sistem](#4-login-ssh--pasang-paket-sistem)
 5. [Ambil kode aplikasi dari GitHub](#5-ambil-kode-aplikasi-dari-github)
 6. [Buat berkas konfigurasi `.env`](#6-buat-berkas-konfigurasi-env)
 7. [Jalankan skrip instalasi](#7-jalankan-skrip-instalasi)
 8. [Buat akun Administrator pertama](#8-buat-akun-administrator-pertama)
 9. [Pasang layanan systemd (Gunicorn + worker)](#9-pasang-layanan-systemd-gunicorn--worker)
-10. [Atur Vhost Nginx](#10-atur-vhost-nginx)
-11. [Pasang sertifikat SSL (HTTPS)](#11-pasang-sertifikat-ssl-https)
-12. [Pasang ClamAV (pemindai antivirus)](#12-pasang-clamav-pemindai-antivirus)
-13. [Aktifkan login Google (opsional)](#13-aktifkan-login-google-opsional)
-14. [Backup otomatis mingguan](#14-backup-otomatis-mingguan)
-15. [Cek akhir: daftar verifikasi](#15-cek-akhir-daftar-verifikasi)
-16. [Cara memperbarui aplikasi](#16-cara-memperbarui-aplikasi)
-17. [Troubleshooting (kalau ada masalah)](#17-troubleshooting-kalau-ada-masalah)
-18. [Lampiran: daftar perintah penting](#18-lampiran-daftar-perintah-penting)
+10. [Aktifkan Cloudflare Tunnel (HTTPS otomatis)](#10-aktifkan-cloudflare-tunnel-https-otomatis)
+11. [Pasang ClamAV (pemindai antivirus)](#11-pasang-clamav-pemindai-antivirus)
+12. [Aktifkan login Google (opsional)](#12-aktifkan-login-google-opsional)
+13. [Backup otomatis mingguan](#13-backup-otomatis-mingguan)
+14. [Cek akhir: daftar verifikasi](#14-cek-akhir-daftar-verifikasi)
+15. [Cara memperbarui aplikasi](#15-cara-memperbarui-aplikasi)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Lampiran A — Daftar perintah & alamat penting](#lampiran-a--daftar-perintah--alamat-penting)
+18. [Lampiran B — Pindah domain dari instalasi lama](#lampiran-b--pindah-domain-dari-instalasi-lama)
+19. [Lampiran C — Jika memakai IP publik + Let's Encrypt](#lampiran-c--jika-memakai-ip-publik--lets-encrypt)
 
 ---
 
 ## 0. Gambaran besar & yang perlu disiapkan
 
-Alur aplikasi setelah selesai:
+Alur aplikasi setelah selesai (Skenario Cloudflare Tunnel):
 
 ```
 Pengunjung (browser)
-   │  https://arsip.stkiphermontimika.ac.id
+   │  https://arsip.stkiphermon.web.id  (HTTPS dari Cloudflare)
    ▼
-Nginx CloudPanel (port 80/443, SSL Let's Encrypt)
-   │  meneruskan ke 127.0.0.1:8000
+Cloudflare (DNS + sertifikat HTTPS otomatis)
+   │  Cloudflare Tunnel (koneksi keluar dari server lokal)
+   ▼
+cloudflared (systemd: cloudflared)  di server lokal 192.168.1.100
+   │  meneruskan ke http://127.0.0.1:8000
    ▼
 Gunicorn (systemd: simpan-surat.service)  ──► Django (Simpan Surat Digital)
    │
@@ -61,139 +75,153 @@ Gunicorn (systemd: simpan-surat.service)  ──► Django (Simpan Surat Digital
    └──► scan_worker    (systemd: simpan-surat-worker.service, antrean pemindaian)
 
 Berkas lampiran disimpan di luar folder web:
-/home/stkiphermontimika-arsip/data/simpan-surat/private
-/home/stkiphermontimika-arsip/data/simpan-surat/branding
+/home/stkiphermon-arsip/data/simpan-surat/private
+/home/stkiphermon-arsip/data/simpan-surat/branding
 ```
 
-**Yang harus Anda siapkan sebelum mulai:**
+> Karena server lokal tidak punya IP publik, **Cloudflare Tunnel** adalah cara paling aman &
+> sederhana: server hanya membuat koneksi keluar ke Cloudflare, sehingga tidak perlu membuka
+> port di router dan tidak perlu IP publik. HTTPS di sisi pengunjung otomatis dari Cloudflare.
+> **Langkah SSL Let's Encrypt di CloudPanel tidak diperlukan.**
+
+**Yang harus disiapkan:**
 
 | Kebutuhan | Keterangan |
 |---|---|
-| Server baru | Ubuntu 24.04 (disarankan), **CloudPanel v2 sudah terpasang**, akses `https://IP_SERVER:8443` |
-| Akses root / `sudo` | Untuk memasang paket sistem (Python dev, ClamAV) dan systemd. Minta ke penyedia VPS bila belum ada |
-| Akses panel DNS domain | Untuk menambah record `arsip` → IP server (mis. di Cloudflare / registrar) |
-| Beban akhir | Harus bisa login SSH sebagai `stkiphermontimika-arsip` (password dibuat saat Langkah 3) |
-| (Opsional) Google Cloud Console | Hanya jika ingin tombol "Masuk dengan Google" |
+| Server | Ubuntu 24.04 (disarankan), **CloudPanel v2 terpasang**, diakses di `https://IP_SERVER:8443` / jaringan lokal `192.168.1.100` |
+| Akses root / `sudo` | Untuk paket sistem (Python dev, ClamAV, cloudflared) & systemd |
+| Akun Cloudflare | Gratis di [dash.cloudflare.com](https://dash.cloudflare.com) |
+| Akses nameserver domain `stkiphermon.web.id` | Di registrar atau panel DNS/cPanel tempat domain dikelola |
+| (Opsional) Google Cloud Console | Untuk tombol "Masuk dengan Google" |
 | (Opsional) Tujuan backup | Disk eksternal / NFS / SMB untuk cadangan mingguan |
 
 **Istilah singkat:**
-- **SSH** = cara masuk ke server lewat teks. Di Windows buka aplikasi **PowerShell** (tekan tombol Windows, ketik `powershell`, Enter), lalu jalankan `ssh nama@IP_SERVER`.
-- **nano** = editor teks sederhana di terminal. Simpan: `Ctrl+O` lalu `Enter`. Keluar: `Ctrl+X`.
-- **systemd** = pengelola layanan latar belakang Linux (supaya aplikasi tetap jalan walau Anda logout).
+- **SSH** = masuk ke server lewat teks. Di Windows buka **PowerShell**, lalu `ssh nama@IP_SERVER`.
+  Bila server hanya di jaringan lokal, `IP_SERVER` = `192.168.1.100`.
+- **nano** = editor teks terminal. Simpan: `Ctrl+O` → `Enter`; keluar: `Ctrl+X`.
+- **systemd** = pengelola layanan Linux (agar aplikasi tetap jalan & otomatis hidup setelah reboot).
 
 ---
 
-## 1. Arahkan domain ke server (DNS)
+## 1. Pindahkan domain `stkiphermon.web.id` ke Cloudflare
 
-1. Login ke panel DNS domain **stkiphermontimika.ac.id** (Cloudflare, Niagahoster, atau registrar lain).
-2. Tambahkan record berikut:
+Subdomain `arsip.stkiphermon.web.id` nanti dibuat di dalam Cloudflare (otomatis saat membuat
+tunnel). Yang dipindahkan ke Cloudflare adalah **domain utama** `stkiphermon.web.id`.
 
-   | Type | Name / Host | Value / Target | TTL |
-   |---|---|---|---|
-   | `A` | `arsip` | `IP_SERVER` (IPv4 server CloudPanel) | Auto / 300 |
+> ⚠️ **Jika domain dipakai untuk website/email lain, salin SEMUA record DNS dulu** agar tidak
+> ada yang mati.
 
-   Ini membuat `arsip.stkiphermontimika.ac.id` menunjuk ke server Anda. Jika memakai Cloudflare,
-   **matikan dulu proxy (awan oranye → abu-abu / DNS only)** sampai SSL Let's Encrypt di Langkah 11
-   berhasil.
-3. Tunggu 5–30 menit, lalu periksa dari komputer Anda (PowerShell / CMD):
+### 1a. Catat DNS lama (dari cPanel / panel DNS registrar)
 
-   ```powershell
-   nslookup arsip.stkiphermontimika.ac.id
+1. Login ke cPanel / panel DNS domain `stkiphermon.web.id` → **Zone Editor** (atau DNS Zone Editor).
+2. Catat semua record: `A`, `AAAA`, `CNAME`, `MX`, `TXT` (SPF/DKIM/DMARC), `SRV`.
+   - Terutama **MX & TXT** jika dipakai email, dan **A** untuk `@`, `www`, subdomain lain.
+
+### 1b. Tambahkan domain ke Cloudflare
+
+1. Buka [dash.cloudflare.com](https://dash.cloudflare.com) → login/daftar → **+ Add a site**.
+2. Ketik **`stkiphermon.web.id`** (tanpa `arsip.` dan tanpa `www.`) → **Continue**.
+3. Pilih plan **Free** → **Continue**.
+4. Periksa hasil scan record DNS:
+   - Cocokkan dengan catatan 1a; tambahkan yang belum ada (tombol **Add record**).
+   - Untuk record email (MX dan host `mail`), biarkan **Proxy status = DNS only (awan abu-abu)**.
+   - **Jangan** buat record `arsip` dulu — akan dibuat otomatis oleh tunnel di Tahap 10.
+5. Klik **Continue**. Catat **2 nameserver** yang diberikan Cloudflare, contoh:
+   ```
+   alina.ns.cloudflare.com
+   dan.ns.cloudflare.com
    ```
 
-   Pastikan hasilnya menunjukkan **IP server** Anda. Jangan lanjut ke SSL sebelum domain sudah
-   mengarah ke server.
+### 1c. Ganti nameserver di registrar
+
+1. Login ke registrar domain `stkiphermon.web.id` (atau menu nameserver panel domain).
+2. Ganti nameserver menjadi 2 nameserver Cloudflare di atas; hapus nameserver lama.
+3. Simpan, tunggu 5 menit–24 jam sampai dashboard Cloudflare berstatus **Active**.
+
+Cek dari PowerShell:
+```powershell
+nslookup -type=NS stkiphermon.web.id 1.1.1.1
+```
+Harus berakhiran `.ns.cloudflare.com`.
+
+> Setelah domain Active, **Zone Editor cPanel tidak lagi mengatur DNS** — semua record
+> dikelola di Cloudflare.
 
 ---
 
 ## 2. Masuk ke CloudPanel & buat database
 
-1. Buka browser: `https://IP_SERVER:8443` → login sebagai admin CloudPanel.
-2. Menu kiri: **Databases** → tombol **+ Add Database**.
-3. Isi:
+1. Buka browser: `https://IP_SERVER:8443` → login admin CloudPanel.
+2. Menu **Databases** → **+ Add Database**:
    - **Database Name:** `simpan_surat`
    - **Database User:** `simpan_surat`
-   - **Password:** klik ikon untuk membuat sandi kuat, lalu **salin dan simpan** di catatan aman.
-
-   > Catat persis: nama database, nama user, dan password. Nanti dimasukkan ke `.env`.
-   > Jika CloudPanel menolak nama yang sama untuk database & user, gunakan nama user lain
-   > (mis. `simpan_surat_usr`) dan catat.
-
-4. Klik **Add Database**.
+   - **Password:** buat sandi kuat, **salin & simpan**.
+3. Klik **Add Database**.
+   - Jika nama user harus berbeda (mis. `simpan_surat_usr`), catat dan pakai di `.env`.
+   - Jika database lama sudah ada (`simpan_surat`), Anda bisa memakainya lagi — lihat **Lampiran B**.
 
 ---
 
-## 3. Buat Python Site di CloudPanel
+## 3. Buat Python Site untuk `arsip.stkiphermon.web.id`
 
-1. Menu kiri: **Sites** → **+ Add Site** → pilih **Create a Python Site**.
-2. Isi formulir:
+CloudPanel → **Sites** → **+ Add Site** → **Create a Python Site**:
 
-   | Kolom | Nilai |
-   |---|---|
-   | Domain Name | `arsip.stkiphermontimika.ac.id` |
-   | Python Version | `3.12` (atau versi 3.12+ yang tersedia) |
-   | App Port | `8000` |
-   | Site User | `stkiphermontimika-arsip` (nama yang dibuat CloudPanel di server ini) |
-   | Password | sandi kuat untuk user SSH `stkiphermontimika-arsip` — **salin & simpan** |
+| Kolom | Nilai |
+|---|---|
+| Domain Name | `arsip.stkiphermon.web.id` |
+| Python Version | `3.12` (atau 3.12+) |
+| App Port | `8000` |
+| Site User | `stkiphermon-arsip` |
+| Password | sandi kuat untuk SSH `stkiphermon-arsip` — **salin & simpan** |
 
-   > **Penting:** CloudPanel bisa membuat nama Site User sendiri (mis. dari nama domain,
-   > seperti `stkiphermontimika-arsip`). Cek di menu **Sites** atau dengan `ls /home`.
-   > Jika Site User di server Anda berbeda, **ganti semua tulisan `stkiphermontimika-arsip`
-   > di seluruh panduan ini** dengan nama tersebut. Pastikan argumen pertama
-   > `setup-systemd.sh` di Langkah 9 memakai Site User yang sama — bila salah, layanan
-   > tidak bisa membaca `.env` (`Permission denied`).
+> **Catat Site User yang benar-benar dibuat CloudPanel.** Cek dengan `ls /home` di sesi root.
+> Jika CloudPanel memakai nama lain (mis. dari nama domain, atau `stkiphermontimika-arsip`
+> dari instalasi lama), **ganti semua tulisan `stkiphermon-arsip` di seluruh panduan ini**
+> dengan nama tersebut — termasuk `PRIVATE_STORAGE_ROOT`, `BRANDING_STORAGE_ROOT`, dan
+> argumen pertama `setup-systemd.sh`. Site User yang salah adalah penyebab error
+> `PermissionError: .../.env` pada layanan systemd.
 
-3. Klik **Create Site**. CloudPanel akan membuat:
-   - folder aplikasi: `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id`
-   - user Linux `stkiphermontimika-arsip`
-   - vhost Nginx yang meneruskan trafik ke `127.0.0.1:8000`
+CloudPanel membuat:
+- folder aplikasi `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id`
+- user Linux `stkiphermon-arsip`
+- vhost Nginx yang meneruskan ke `127.0.0.1:8000` (tidak dipakai tunnel, tapi biarkan)
 
-> **Catatan:** App Port `8000` harus sama dengan `APP_PORT=8000` di `.env` dan argumen
-> terakhir saat menjalankan `setup-systemd.sh` (Langkah 9). Jika port 8000 sudah dipakai
-> aplikasi lain, pilih port lain (mis. `8001`) dan konsisten di ketiga tempat itu.
+> **App Port `8000`** harus sama dengan `APP_PORT=8000` di `.env` dan argumen ketiga
+> `setup-systemd.sh`. Jika port 8000 sudah dipakai aplikasi lain (mis. instalasi lama),
+> pilih port lain (mis. `8001`) dan konsisten di ketiga tempat.
+> Cek port terpakai di root: `ss -tulpn | grep 8000`.
 
 ---
 
 ## 4. Login SSH & pasang paket sistem
 
-### 4a. Buka dua sesi SSH
-
-Dari PowerShell / Terminal di komputer Anda:
+### 4a. Buka sesi SSH (PowerShell di komputer Anda)
 
 ```powershell
-# Sesi SITE USER (dipakai untuk perintah aplikasi)
-ssh stkiphermontimika-arsip@IP_SERVER
+# Sesi SITE USER (perintah aplikasi)
+ssh stkiphermon-arsip@IP_SERVER
 
-# Sesi ROOT (buka jendela PowerShell baru, dipakai untuk paket sistem & systemd)
+# Sesi ROOT (buka jendela PowerShell baru; perintah paket sistem & systemd)
 ssh root@IP_SERVER
 ```
 
-Saat pertama kali login, ketik `yes` bila muncul pertanyaan *fingerprint*, lalu masukkan
-password. Di sesi SSH tampilan terminal akan berubah menjadi seperti `stkiphermontimika-arsip@server:~$`.
+Untuk server lokal, `IP_SERVER` = `192.168.1.100`. Ketik `yes` bila muncul pertanyaan
+fingerprint pertama kali. Jika `root@IP_SERVER` ditolak, login user sudo Anda atau minta
+penyedia/admin server.
 
-> Jika `root@IP_SERVER` ditolak, login sebagai user sudo Anda, atau minta penyedia VPS
-> mengaktifkan akses root.
-
-### 4b. Di sesi ROOT 🟥 — pasang paket yang dibutuhkan sistem
+### 4b. Di sesi ROOT 🟥 — pasang paket sistem (sekali saja)
 
 ```bash
 apt update
 apt install -y python3-venv python3-dev default-libmysqlclient-dev build-essential \
   pkg-config libjpeg-dev zlib1g-dev libxml2-dev libxslt1-dev git curl
+python3 --version   # harus Python 3.12.x atau lebih baru
 ```
 
-Cek Python:
+Jika muncul saran `python3.12-venv`, jalankan `apt install -y python3.12-venv`.
 
-```bash
-python3 --version
-```
-
-Harus menampilkan `Python 3.12.x` (atau lebih baru). Jika muncul pesan untuk memasang
-`python3.12-venv`, jalankan `apt install -y python3.12-venv`.
-
-> Paket-paket ini hanya dipasang sekali di awal. Fungsinya: `python3-dev` +
-> `default-libmysqlclient-dev` untuk mengompilasi penggerak MySQL (`mysqlclient`),
-> `libjpeg-dev`/`zlib1g-dev` untuk Pillow, `git` untuk mengambil kode dari GitHub.
+> Fungsinya: kompilasi `mysqlclient` (`python3-dev` + `default-libmysqlclient-dev`),
+> Pillow (`libjpeg-dev`, `zlib1g-dev`), dan `git` untuk clone repo.
 
 ---
 
@@ -202,19 +230,12 @@ Harus menampilkan `Python 3.12.x` (atau lebih baru). Jika muncul pesan untuk mem
 Di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 ls -la
-```
-
-Jika folder masih kosong (atau hanya berisi file bawaan CloudPanel seperti `index.html`),
-jalankan:
-
-```bash
 git clone https://github.com/afram-rumau/simpan-surat-digital.git .
 ```
 
-Jika muncul pesan *"destination path '.' already exists and is not empty"* (karena ada file
-bawaan CloudPanel), gunakan cara ini:
+Jika muncul *"destination path '.' already exists and is not empty"* (ada file bawaan CloudPanel):
 
 ```bash
 git clone https://github.com/afram-rumau/simpan-surat-digital.git app-tmp
@@ -222,52 +243,38 @@ cp -r app-tmp/. .
 rm -rf app-tmp
 ```
 
-Verifikasi isi folder:
+Verifikasi: `ls` harus menampilkan `manage.py`, `requirements.txt`, `deploy`, `apps`,
+`config`, `templates`, `static`, `docs`.
 
-```bash
-ls
-```
-
-Anda harus melihat `manage.py`, `requirements.txt`, `deploy`, `apps`, `config`, `templates`,
-`static`, dan `docs`.
+> Jika server tidak bisa akses internet ke GitHub, unduh ZIP repo di komputer lalu unggah
+> via File Manager CloudPanel / SFTP ke folder aplikasi.
 
 ---
 
 ## 6. Buat berkas konfigurasi `.env`
 
-Masih di sesi **SITE USER** 🟦, di folder aplikasi:
+Di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 cp deploy/cloudpanel/.env.example .env
 chmod 600 .env
-```
-
-Buat **SECRET KEY** acak (salin hasilnya):
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"
-```
-
-Buka `.env` untuk diedit:
-
-```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # salin hasilnya
 nano .env
 ```
 
-Ganti nilainya sehingga menjadi seperti di bawah ini. **Jangan menghapus baris lain**, cukup
-ubah nilai setelah tanda `=`:
+Isi `.env` (sesuaikan nilai bertanda `<...>`):
 
 ```dotenv
 DJANGO_SETTINGS_MODULE=config.settings.prod
-DJANGO_SECRET_KEY=<tempel hasil perintah secrets di atas>
+DJANGO_SECRET_KEY=<tempel hasil secrets di atas>
 DJANGO_DEBUG=0
-DJANGO_ALLOWED_HOSTS=arsip.stkiphermontimika.ac.id
-DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermontimika.ac.id
+DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id
+DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id
 
 DB_NAME=simpan_surat
 DB_USER=simpan_surat
-DB_PASSWORD=<password database dari Langkah 2>
+DB_PASSWORD=<password database dari Tahap 2>
 DB_HOST=127.0.0.1
 DB_PORT=3306
 
@@ -275,8 +282,8 @@ APP_PORT=8000
 GUNICORN_WORKERS=3
 GUNICORN_THREADS=2
 
-PRIVATE_STORAGE_ROOT=/home/stkiphermontimika-arsip/data/simpan-surat/private
-BRANDING_STORAGE_ROOT=/home/stkiphermontimika-arsip/data/simpan-surat/branding
+PRIVATE_STORAGE_ROOT=/home/stkiphermon-arsip/data/simpan-surat/private
+BRANDING_STORAGE_ROOT=/home/stkiphermon-arsip/data/simpan-surat/branding
 
 LAMPIRAN_MAKS_TOTAL_BYTES=1073741824
 UPLOAD_CHUNK_MAX_BYTES=8388608
@@ -289,9 +296,9 @@ CLAMSCAN_BIN=clamscan
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
-# Opsional — aktifkan 4 baris ini agar akun admin dibuat otomatis oleh install.sh
+# Opsional — aktifkan agar akun admin dibuat otomatis oleh install.sh
 ADMIN_USERNAME=admin
-ADMIN_EMAIL=admin@stkiphermontimika.ac.id
+ADMIN_EMAIL=admin@stkiphermon.web.id
 ADMIN_PASSWORD=<password admin pilihan Anda, minimal 8 karakter>
 ADMIN_NAMA=Administrator
 ```
@@ -299,152 +306,180 @@ ADMIN_NAMA=Administrator
 Simpan: `Ctrl+O` → `Enter` → keluar `Ctrl+X`.
 
 **Penting:**
-- `.env` berisi rahasia. Jangan pernah dibagikan atau di-commit ke GitHub (sudah masuk `.gitignore`).
-- `SCAN_BACKEND` **wajib** `clamd` (atau `clamscan`) di produksi; `dev-noop` akan ditolak.
-- `PRIVATE_STORAGE_ROOT` sengaja di luar folder `htdocs` agar lampiran tidak bisa diakses
-  langsung lewat web. Pastikan path-nya memakai nama Site User yang benar.
-- Jika Site User Anda bukan `stkiphermontimika-arsip`, ganti `/home/stkiphermontimika-arsip/...` sesuai Site User.
+- `.env` rahasia — jangan dibagikan/di-commit (sudah ada di `.gitignore`).
+- `SCAN_BACKEND` wajib `clamd` (atau `clamscan`) di produksi; `dev-noop` ditolak.
+- `PRIVATE_STORAGE_ROOT` sengaja di luar `htdocs` agar lampiran tidak bisa diakses langsung.
+- Path harus memakai **Site User yang benar** (contoh: `stkiphermon-arsip`).
 
 ---
 
 ## 7. Jalankan skrip instalasi
 
-Masih di sesi **SITE USER** 🟦, di folder aplikasi:
+Masih di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 bash deploy/cloudpanel/install.sh
 ```
 
-Skrip ini mengerjakan (otomatis, ±2–5 menit tergantung internet):
+Skrip (aman diulang) akan: membuat `venv/`, memasang `requirements.txt`, memuat `.env` dengan
+**settings produksi** (`config.settings.prod`), membuat folder penyimpanan, `migrate`,
+`collectstatic` (termasuk manifest WhiteNoise), `createcachetable`, `check`, dan membuat admin
+bila `ADMIN_*` diisi.
 
-1. Membuat virtualenv `venv/` dan memasang semua dependensi Python (`requirements.txt`).
-2. Memuat `.env` dan memastikan memakai **settings produksi**.
-3. Membuat folder penyimpanan privat & branding.
-4. Menjalankan migrasi database (`migrate`).
-5. Mengumpulkan berkas statis (`collectstatic`) termasuk manifest WhiteNoise.
-6. Membuat tabel cache, memeriksa konfigurasi (`check`), dan membuat akun admin bila
-   `ADMIN_*` diisi.
+Tanda berhasil: muncul `Instalasi selesai.` tanpa `Traceback`.
 
-Tanda berhasil: muncul pesan `Instalasi selesai.` dan tidak ada tulisan `Traceback` / `Error`.
-
-> **Jangan jalankan skrip ini dengan `sudo`.** Semua file di folder aplikasi harus milik
-> user `stkiphermontimika-arsip`. Jika pernah terlanjur dijalankan sebagai root, perbaiki dengan:
-> `sudo chown -R stkiphermontimika-arsip:stkiphermontimika-arsip /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id /home/stkiphermontimika-arsip/data`
-
-**Jika gagal di tengah jalan:** baca pesan galatnya, perbaiki (lihat bagian Troubleshooting),
-lalu jalankan ulang `bash deploy/cloudpanel/install.sh` — skripnya aman diulang.
+> **Jangan jalankan dengan `sudo`.** Jika pernah terlanjur dijalankan sebagai root, perbaiki:
+> `sudo chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id /home/stkiphermon-arsip/data`
 
 ---
 
 ## 8. Buat akun Administrator pertama
 
-Jika Anda mengisi `ADMIN_*` di `.env` pada Langkah 6, akun admin **sudah dibuat** oleh
-`install.sh`. Lewati ke Langkah 9.
+Jika `ADMIN_*` diisi di `.env`, akun admin sudah dibuat oleh `install.sh` — lewati ke Tahap 9.
 
-Jika tidak mengisi `ADMIN_*`, buat manual di sesi **SITE USER** 🟦:
+Jika tidak, di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin \
   --username admin \
-  --email admin@stkiphermontimika.ac.id \
+  --email admin@stkiphermon.web.id \
   --password 'SandiKuatAnda123' \
   --nama "Administrator"
 ```
 
-Ganti `SandiKuatAnda123` dengan sandi kuat Anda sendiri (minimal 8 karakter). Setelah
-login pertama, sebaiknya jangan simpan `ADMIN_PASSWORD` di `.env` lagi — beri tanda `#` di
-depannya untuk menonaktifkan baris tersebut.
+Setelah berhasil login, sebaiknya beri tanda `#` pada `ADMIN_PASSWORD` di `.env` agar sandi
+tidak tersimpan permanen di file.
 
 ---
 
 ## 9. Pasang layanan systemd (Gunicorn + worker)
 
-Layanan ini membuat aplikasi (Gunicorn di `127.0.0.1:8000`) dan worker pemindaian antivirus
-(`scan_worker`) berjalan otomatis dan tetap hidup setelah reboot.
-
 Di sesi **ROOT** 🟥:
 
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
-sudo bash deploy/cloudpanel/setup-systemd.sh stkiphermontimika-arsip arsip.stkiphermontimika.ac.id 8000
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+bash deploy/cloudpanel/setup-systemd.sh stkiphermon-arsip arsip.stkiphermon.web.id 8000
 ```
 
-Tiga argumen itu artinya: `<site_user> <domain> <app_port>` — sesuaikan bila berbeda.
+Argumen: `<site_user> <domain> <app_port>`. Skrip kini **memeriksa pemilik `.env`** — jika
+bukan Site User yang diminta, skrip berhenti dan menampilkan perintah `chown` yang benar
+(mencegah error `PermissionError: .../.env`).
 
 Cek status (keduanya harus `active (running)`):
 
 ```bash
 systemctl status simpan-surat simpan-surat-worker --no-pager
+journalctl -u simpan-surat -u simpan-surat-worker -f   # Ctrl+C untuk keluar
 ```
 
-Lihat log langsung (keluar dengan `Ctrl+C`):
+Uji lokal di server:
 
 ```bash
-journalctl -u simpan-surat -u simpan-surat-worker -f
+curl -s -H "Host: arsip.stkiphermon.web.id" http://127.0.0.1:8000/healthz/
 ```
 
-Uji lokal dari server (sebelum Nginx diatur ulang):
+Hasil diharapkan: `{"status": "ok", "db": "ok", ...}`.
+
+**Jika muncul `PermissionError: .../.env`** (penyebab: Site User di systemd salah / file milik root):
 
 ```bash
-curl -s -H "Host: arsip.stkiphermontimika.ac.id" http://127.0.0.1:8000/healthz/
+chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+chmod 600 /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/.env
+mkdir -p /home/stkiphermon-arsip/data/simpan-surat/private /home/stkiphermon-arsip/data/simpan-surat/branding
+chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/data
+# pastikan path di .env memakai /home/stkiphermon-arsip
+sed -i 's|/home/[a-z-]*/data/simpan-surat|/home/stkiphermon-arsip/data/simpan-surat|g' /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/.env
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+bash deploy/cloudpanel/setup-systemd.sh stkiphermon-arsip arsip.stkiphermon.web.id 8000
+systemctl restart simpan-surat simpan-surat-worker
 ```
-
-Hasil yang diharapkan: sesuatu seperti `{"status": "ok", "db": "ok", ...}`.
-
-> Jika Gunicorn gagal start, lihat `journalctl -u simpan-surat -n 50 --no-pager`. Penyebab
-> paling umum: `.env` salah (password DB, `SCAN_BACKEND`), atau `SECRET_KEY` terlalu pendek.
 
 ---
 
-## 10. Atur Vhost Nginx
+## 10. Aktifkan Cloudflare Tunnel (HTTPS otomatis)
 
-Aplikasi mengunggah lampiran per potongan ±4 MB, jadi batas ukuran body Nginx perlu
-dinaikkan.
+Bagian ini **menggantikan** Langkah SSL Let's Encrypt di CloudPanel. Server lokal
+(`192.168.1.100`) tidak perlu IP publik maupun port forwarding.
 
-1. CloudPanel → **Sites** → klik `arsip.stkiphermontimika.ac.id`.
-2. Buka tab/tautan **Vhost**.
-3. Di dalam blok `server { ... }` (di bagian mana pun yang masih di dalam `server { }`),
-   tambahkan satu baris:
+### 10a. Pasang `cloudflared` di server (sesi ROOT 🟥)
 
-   ```nginx
-   client_max_body_size 20m;
+```bash
+mkdir -p /usr/share/keyrings
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' > /etc/apt/sources.list.d/cloudflared.list
+apt update
+apt install -y cloudflared
+cloudflared --version
+```
+
+### 10b. Buat tunnel di dashboard Cloudflare
+
+1. Cloudflare dashboard → **Zero Trust** (sidebar kiri bawah) → pilih plan **Free** bila diminta.
+2. **Networks → Tunnels → Create a tunnel**.
+3. Pilih **Cloudflared** → **Next** → nama tunnel: `arsip-stkiphermon` → **Save tunnel**.
+4. Pilih environment **Debian / Ubuntu (64-bit)** → Cloudflare menampilkan perintah:
    ```
+   sudo cloudflared service install eyJhIjoi...<TOKEN>...
+   ```
+   Salin perintah itu (token rahasia — jangan dibagikan).
 
-4. Klik **Save**.
+### 10c. Jalankan token di server (sesi ROOT 🟥)
 
-CloudPanel akan memvalidasi sintaks Nginx; jika salah, perubahan dibatalkan otomatis.
+```bash
+sudo cloudflared service install eyJhIjoi...<TOKEN-ANDA>...
+systemctl status cloudflared --no-pager
+```
 
-Pastikan juga vhost Python Site tersebut sudah memiliki `proxy_pass http://127.0.0.1:8000;`
-(CloudPanel membuatnya otomatis saat Langkah 3 — tidak perlu diubah).
+Harus `active (running)`; di dashboard tunnel berubah **HEALTHY**.
+
+### 10d. Tambahkan subdomain `arsip` (Public Hostname)
+
+Masih di halaman tunnel → tab **Public Hostname** → **Add a public hostname**:
+
+| Kolom | Isi |
+|---|---|
+| Subdomain | `arsip` |
+| Domain | `stkiphermon.web.id` |
+| Path | (kosongkan) |
+| Service → Type | `HTTP` |
+| URL | `127.0.0.1:8000` |
+
+Klik **Save hostname**. Cloudflare otomatis membuat record:
+`CNAME arsip → <ID-TUNNEL>.cfargotunnel.com` (Proxied/oranye). Itulah yang menjadi
+`arsip.stkiphermon.web.id`.
+
+### 10e. SSL/TLS Cloudflare
+
+1. Dashboard Cloudflare → domain `stkiphermon.web.id` → **SSL/TLS → Overview** →
+   **Full (strict)** (jika muncul error 526, coba **Full**).
+2. **SSL/TLS → Edge Certificates** → **Always Use HTTPS = ON**.
+
+Uji dari PowerShell komputer Anda:
+
+```powershell
+nslookup arsip.stkiphermon.web.id
+curl.exe -s https://arsip.stkiphermon.web.id/healthz/
+```
+
+Hasil: `{"status": "ok", "db": "ok", ...}`. Buka `https://arsip.stkiphermon.web.id` → login.
+
+**Catatan:**
+- Aplikasi sudah siap untuk tunnel: `ALLOWED_HOSTS` & `CSRF_TRUSTED_ORIGINS` memakai domain,
+  `gunicorn.conf.py` mempercayai header proxy dari `127.0.0.1`.
+- Cloudflare Free membatasi **upload per request 100 MB**; aplikasi mengunggah per potongan
+  4–8 MB sehingga unggahan besar (hingga 1 GB) tetap aman.
+- Vhost Nginx CloudPanel (termasuk `client_max_body_size 20m;`) tidak dipakai tunnel; tidak
+  perlu diubah kecuali nanti beralih ke IP publik/Lampiran C.
 
 ---
 
-## 11. Pasang sertifikat SSL (HTTPS)
+## 11. Pasang ClamAV (pemindai antivirus)
 
-1. CloudPanel → **Sites** → `arsip.stkiphermontimika.ac.id` → **SSL/TLS**.
-2. **Actions** → **New Let's Encrypt Certificate**.
-3. Isi email Anda, centang persetujuan, klik **Create Certificate**.
+Lampiran **wajib** dipindai. Selama ClamAV belum tersedia, lampiran berstatus **Karantina**.
 
-Setelah selesai, uji di browser:
-
-- `https://arsip.stkiphermontimika.ac.id/healthz/` → tampil `{"status": "ok", "db": "ok", ...}`
-- `https://arsip.stkiphermontimika.ac.id/` → halaman login **Simpan Surat Digital**
-
-Login memakai akun Administrator dari Langkah 8.
-
-> Jika Let's Encrypt gagal: pastikan DNS (Langkah 1) sudah benar, port 80 & 443 terbuka di
-> firewall server, dan Cloudflare proxy dimatikan sementara (DNS only).
-
----
-
-## 12. Pasang ClamAV (pemindai antivirus)
-
-Aplikasi **wajib** memindai lampiran. Selama ClamAV belum tersedia, lampiran berstatus
-**Karantina** dan tidak bisa diunduh.
-
-### 12a. Pasang & konfigurasi (sesi ROOT 🟥)
+### 11a. Di sesi ROOT 🟥
 
 ```bash
 sudo apt install -y clamav clamav-daemon
@@ -452,10 +487,8 @@ sudo systemctl stop clamav-freshclam || true
 sudo freshclam
 sudo systemctl start clamav-freshclam
 
-# Aktifkan TCP lokal port 3310 sesuai .env (CLAMD_HOST/CLAMD_PORT)
 sudo sed -i 's/^#\?TCPSocket .*/TCPSocket 3310/' /etc/clamav/clamd.conf
 sudo sed -i 's/^#\?TCPAddr .*/TCPAddr 127.0.0.1/' /etc/clamav/clamd.conf
-# Batas ukuran pemindaian (lampiran maksimal 1 GB)
 sudo sed -i 's/^#\?MaxFileSize .*/MaxFileSize 1100M/' /etc/clamav/clamd.conf
 sudo sed -i 's/^#\?MaxScanSize .*/MaxScanSize 1100M/' /etc/clamav/clamd.conf
 sudo sed -i 's/^#\?StreamMaxLength .*/StreamMaxLength 1100M/' /etc/clamav/clamd.conf
@@ -463,200 +496,167 @@ sudo systemctl restart clamav-daemon
 sudo systemctl enable clamav-daemon clamav-freshclam
 ```
 
-> `freshclam` pertama kali bisa memakan waktu beberapa menit untuk mengunduh definisi virus.
-> Jika `freshclam` gagal karena kunci lama, jalankan `sudo freshclam` sekali lagi.
+> `freshclam` pertama bisa beberapa menit mengunduh definisi virus. Jika gagal karena kunci
+> lama, jalankan `sudo freshclam` sekali lagi.
 
-### 12b. Verifikasi
+### 11b. Verifikasi
 
 ```bash
 sudo systemctl status clamav-daemon --no-pager
-clamdscan --ping 1
+clamdscan --ping 1        # harus menjawab: PONG
 ```
 
-`clamdscan --ping 1` harus menjawab `PONG`. (Alternatif: `printf 'zPING\0' | nc -w 3 127.0.0.1 3310` → `PONG`.)
-
-Lalu di aplikasi: login sebagai Administrator → **Pengaturan & Branding** → pastikan
-**Status Pemindai: Tersedia**. Worker `simpan-surat-worker` akan otomatis memproses
-lampiran yang tertunda.
+Di aplikasi: login Administrator → **Pengaturan & Branding** → **Status Pemindai: Tersedia**.
+Worker `simpan-surat-worker` otomatis memproses antrean karantina.
 
 ---
 
-## 13. Aktifkan login Google (opsional)
+## 12. Aktifkan login Google (opsional)
 
 1. Buka [Google Cloud Console](https://console.cloud.google.com/) → buat/pilih project.
 2. **APIs & Services → OAuth consent screen**:
-   - Pilih **External** (atau **Internal** jika memakai Google Workspace kampus).
+   - **External** (atau **Internal** bila Google Workspace kampus).
    - Nama aplikasi: `Simpan Surat Digital`, isi email dukungan.
-   - Tambahkan scope `email`, `profile`, `openid`.
-   - Jika status masih *Testing*, tambahkan akun-akun kampus sebagai **test users**.
+   - Scope: `email`, `profile`, `openid`.
+   - Jika status *Testing*, tambahkan akun kampus sebagai **test users**.
 3. **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
    - Application type: **Web application**
    - Name: `Simpan Surat Digital`
-   - **Authorized redirect URIs** (persis seperti ini):
-     `https://arsip.stkiphermontimika.ac.id/auth/google/callback/`
-4. Salin **Client ID** dan **Client secret** ke `.env` di sesi **SITE USER** 🟦:
+   - **Authorized redirect URIs** (persis):
+     `https://arsip.stkiphermon.web.id/auth/google/callback/`
+4. Salin Client ID & Client secret ke `.env` (sesi SITE USER 🟦):
 
    ```bash
-   cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+   cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
    nano .env
    ```
-
    ```dotenv
    GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
    GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxx
    ```
-
-   Simpan (`Ctrl+O`, `Enter`, `Ctrl+X`).
-
 5. Restart layanan (sesi ROOT 🟥):
-
    ```bash
    sudo systemctl restart simpan-surat simpan-surat-worker
    ```
-
-6. Di aplikasi: login Administrator → **Pengaturan & Branding → Masuk dengan Google** →
-   centang **Aktifkan tombol "Masuk dengan Google"** → **Simpan Pengaturan Google**.
+6. Di aplikasi: Administrator → **Pengaturan & Branding → Masuk dengan Google** → centang
+   **Aktifkan tombol "Masuk dengan Google"** → **Simpan Pengaturan Google**.
 7. Uji: logout → halaman login menampilkan tombol **Masuk dengan Google**. Hanya email yang
-   sudah terdaftar & aktif sebagai pengguna yang bisa masuk lewat Google (tanpa registrasi
-   otomatis).
+   terdaftar & aktif yang bisa masuk (tanpa registrasi otomatis).
 
 ---
 
-## 14. Backup otomatis mingguan
+## 13. Backup otomatis mingguan
 
-1. Siapkan folder tujuan backup **di luar server utama** (disk eksternal / NFS / SMB / backup
-   storage), contoh `/mnt/backup-kampus/simpan-surat`. Pastikan bisa ditulis oleh user
-   `stkiphermontimika-arsip` (atau buat foldernya dan `sudo chown stkiphermontimika-arsip:stkiphermontimika-arsip ...`).
-2. Di sesi **SITE USER** 🟦:
-
+1. Siapkan folder tujuan backup **di luar server** (disk eksternal / NFS / SMB), mis.
+   `/mnt/backup-kampus/simpan-surat`, dan pastikan bisa ditulis user `stkiphermon-arsip`:
    ```bash
-   cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+   sudo mkdir -p /mnt/backup-kampus/simpan-surat
+   sudo chown stkiphermon-arsip:stkiphermon-arsip /mnt/backup-kampus/simpan-surat
+   ```
+2. Di sesi **SITE USER** 🟦:
+   ```bash
+   cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
    cp deploy/cloudpanel/backup.env.example deploy/cloudpanel/backup.env
    chmod 600 deploy/cloudpanel/backup.env
    nano deploy/cloudpanel/backup.env
    ```
-
    Isi minimal:
-
    ```dotenv
    BACKUP_DIR=/mnt/backup-kampus/simpan-surat
    BACKUP_KEEP=4
    ```
-
    (Sangat disarankan mengaktifkan enkripsi GPG — lihat komentar di berkas contoh.)
-
-3. Uji backup manual:
-
+3. Uji manual:
    ```bash
    bash deploy/cloudpanel/backup.sh
    ```
-
-   Pastikan muncul `Backup selesai` dan folder `simpan-surat-YYYYMMDD-HHMMSS` berisi
-   `database.sql.gz` (atau `.gpg`) dan `penyimpanan.tar.gz` (atau `.gpg`).
-
-4. Tambahkan jadwal cron (setiap Minggu 02:00):
-
-   ```bash
-   crontab -e
-   ```
-
-   Pilih editor `nano` jika ditanya, lalu tambahkan baris berikut di paling bawah:
-
+   Harus muncul `Backup selesai.` dan folder `simpan-surat-YYYYMMDD-HHMMSS` berisi
+   `database.sql.gz` + `penyimpanan.tar.gz` (atau `.gpg`).
+4. Tambah cron (sesi SITE USER 🟦): `crontab -e` → tambah di bawah:
    ```cron
-   0 2 * * 0 cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermontimika-arsip/logs/backup.log 2>&1
-   15 1 * * * cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id && DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py bersihkan_unggahan >> /home/stkiphermontimika-arsip/logs/bersihkan.log 2>&1
+   0 2 * * 0 cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermon-arsip/logs/backup.log 2>&1
+   15 1 * * * cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id && DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py bersihkan_unggahan >> /home/stkiphermon-arsip/logs/bersihkan.log 2>&1
    ```
-
-   Simpan, lalu cek: `crontab -l`.
-
-5. Panduan pemulihan (restore) ada di `docs/OPERATIONS.md`.
+   Cek: `crontab -l`. Panduan restore ada di `docs/OPERATIONS.md`.
 
 ---
 
-## 15. Cek akhir: daftar verifikasi
+## 14. Cek akhir: daftar verifikasi
 
-Centang semuanya sebelum aplikasi dinyatakan siap dipakai:
-
-- [ ] `https://arsip.stkiphermontimika.ac.id/healthz/` → `{"status": "ok", "db": "ok", ...}`
-- [ ] Halaman login tampil rapi (CSS, logo, font terlihat benar — bukan halaman putih tanpa gaya)
+- [ ] `https://arsip.stkiphermon.web.id/healthz/` → `{"status": "ok", "db": "ok", ...}`
+- [ ] Halaman login tampil rapi (CSS/logo/font benar)
 - [ ] Login Administrator berhasil
-- [ ] Administrator bisa menambah **Pengguna** baru
-- [ ] Administrator bisa membuat **Kategori** lalu **Surat** baru
-- [ ] Unggah lampiran kecil (mis. PDF < 5 MB) → status berubah menjadi **Bersih** setelah dipindai
+- [ ] Bisa menambah Pengguna, Kategori, dan Surat baru
+- [ ] Unggah lampiran kecil (< 5 MB) → status menjadi **Bersih**
 - [ ] Unduh & pratinjau lampiran berhasil
 - [ ] **Pengaturan & Branding** menampilkan **Status Pemindai: Tersedia**
-- [ ] `systemctl status simpan-surat simpan-surat-worker` → keduanya `active (running)`
-- [ ] `sudo systemctl reboot` lalu setelah server hidup kembali, aplikasi kembali normal
-      (membuktikan layanan aktif otomatis)
-- [ ] Backup manual berhasil dan berkas ada di folder `BACKUP_DIR`
-- [ ] Sertifikat SSL aktif (ikon gembok di browser), HTTP otomatis diarahkan ke HTTPS
+- [ ] `systemctl status simpan-surat simpan-surat-worker cloudflared` → ketiganya `active (running)`
+- [ ] Reboot server (`sudo reboot`) → setelah hidup kembali, aplikasi tetap normal
+- [ ] Backup manual berhasil dan berkas ada di `BACKUP_DIR`
+- [ ] Browser menampilkan ikon gembok HTTPS (sertifikat Cloudflare)
 
 ---
 
-## 16. Cara memperbarui aplikasi
+## 15. Cara memperbarui aplikasi
 
-Jika ada perubahan kode di GitHub:
-
-Di sesi **SITE USER** 🟦:
-
+Sesi **SITE USER** 🟦:
 ```bash
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
 git pull
 bash deploy/cloudpanel/install.sh
 ```
-
-Di sesi **ROOT** 🟥:
-
+Sesi **ROOT** 🟥:
 ```bash
 sudo systemctl restart simpan-surat simpan-surat-worker
 ```
-
-Lalu cek lagi `https://arsip.stkiphermontimika.ac.id/healthz/` dan login.
-
-> Selalu backup dulu sebelum update besar: `bash deploy/cloudpanel/backup.sh`.
+Lalu cek `/healthz/` dan login. Backup dulu sebelum update besar: `bash deploy/cloudpanel/backup.sh`.
 
 ---
 
-## 17. Troubleshooting (kalau ada masalah)
+## 16. Troubleshooting
 
-| Gejala | Kemungkinan penyebab & solusi |
+| Gejala | Penyebab & solusi |
 |---|---|
-| **502 Bad Gateway** di browser | Gunicorn mati atau port tidak cocok. Cek `systemctl status simpan-surat` dan `journalctl -u simpan-surat -n 50 --no-pager`. Pastikan `APP_PORT` di `.env` = App Port CloudPanel = argumen `setup-systemd.sh`. |
-| **400 Bad Request / DisallowedHost** | `DJANGO_ALLOWED_HOSTS` belum berisi `arsip.stkiphermontimika.ac.id`. Perbaiki `.env`, lalu `sudo systemctl restart simpan-surat`. |
-| **403 Forbidden (CSRF verification failed)** saat login/form | `DJANGO_CSRF_TRUSTED_ORIGINS` harus `https://arsip.stkiphermontimika.ac.id` (dengan `https://`, tanpa garis miring akhir). Restart layanan. |
-| **500 Internal Server Error** — log menyebut `Missing staticfiles manifest` / `staticfiles.json` | `collectstatic` belum dijalankan dengan settings produksi. Pastikan `.env` berisi `DJANGO_SETTINGS_MODULE=config.settings.prod`, lalu jalankan ulang `bash deploy/cloudpanel/install.sh` dan restart layanan. |
-| **CSS/JS tidak termuat** (halaman tanpa gaya) | Jalankan ulang `bash deploy/cloudpanel/install.sh` (untuk `collectstatic`). Pastikan `staticfiles/` terisi. Hard-refresh browser (`Ctrl+F5`). |
-| **413 Request Entity Too Large** saat unggah | `client_max_body_size 20m;` belum ada di Vhost Nginx (Langkah 10). |
-| **Access denied for user** MySQL | `DB_NAME`/`DB_USER`/`DB_PASSWORD` di `.env` salah, atau database belum dibuat di CloudPanel. Untuk MySQL CloudPanel, `DB_HOST=127.0.0.1`, `DB_PORT=3306`. |
-| Saat `install.sh`: `ConfigError` / `DJANGO_SECRET_KEY produksi wajib` | `DJANGO_SECRET_KEY` masih placeholder atau < 32 karakter. Buat baru dengan `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`. |
-| Saat `install.sh`: `SCAN_BACKEND=dev-noop ...` | Ganti `SCAN_BACKEND=clamd` di `.env`. |
-| `install.sh` gagal saat `pip install mysqlclient` | Paket sistem belum terpasang. Di sesi root jalankan perintah apt di Langkah 4b, lalu ulangi `install.sh`. |
-| `install.sh` gagal `Permission denied` | Anda menjalankannya sebagai root/sudo atau folder milik root. Jalankan sebagai `stkiphermontimika-arsip`, dan perbaiki kepemilikan: `sudo chown -R stkiphermontimika-arsip:stkiphermontimika-arsip /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id /home/stkiphermontimika-arsip/data`. |
-| Layanan error `Permission denied: .../.env` | Unit systemd memakai Site User yang salah atau `.env` milik root. Jalankan ulang `setup-systemd.sh` dengan Site User yang benar (`stkiphermontimika-arsip`), lalu `chown` folder aplikasi ke site user. |
-| `git clone`: *destination path '.' already exists and is not empty* | Pakai cara `app-tmp` di Langkah 5. |
-| Lampiran lama berstatus **Karantina** | ClamAV tidak berjalan/tidak terhubung atau worker mati. Cek `systemctl status clamav-daemon simpan-surat-worker`, lalu `clamdscan --ping 1`. Pastikan halaman Pengaturan → Status Pemindai: **Tersedia**. |
-| Lampiran ditolak "Tidak dapat diperiksa lengkap" | Berkas melebihi batas ClamAV atau arsip rusak. Pastikan `MaxFileSize`/`MaxScanSize`/`StreamMaxLength` sudah 1100M (Langkah 12) lalu restart `clamav-daemon`. |
-| **Redirect URI mismatch** saat login Google | Daftarkan persis `https://arsip.stkiphermontimika.ac.id/auth/google/callback/` di Google Cloud Console (https, tanpa garis miring tambahan di akhir). |
-| Let's Encrypt gagal | DNS belum mengarah ke IP server / belum propagasi; Cloudflare proxy masih aktif (matikan sementara); port 80/443 tertutup. |
-| Form login gagal "CSRF cookie not set" | Pastikan akses lewat `https://` (bukan `http://`), dan `DJANGO_CSRF_TRUSTED_ORIGINS` benar. |
-| Perubahan `.env` tidak berpengaruh | `.env` hanya dibaca saat layanan start. Jalankan `sudo systemctl restart simpan-surat simpan-surat-worker`. |
+| `PermissionError: .../.env` di journalctl | Unit systemd memakai Site User salah atau `.env` milik root. Jalankan `setup-systemd.sh` dengan `stkiphermon-arsip`, lalu `chown -R stkiphermon-arsip:stkiphermon-arsip` folder aplikasi & `chmod 600 .env`. Lihat Tahap 9. |
+| Cloudflare domain **Pending nameserver update** | Nameserver di registrar belum diganti ke NS Cloudflare. Cek `nslookup -type=NS stkiphermon.web.id 1.1.1.1`. |
+| **502 Bad Gateway** di browser / Cloudflare | Gunicorn mati/port beda. `systemctl status simpan-surat`; `journalctl -u simpan-surat -n 50 --no-pager`; cocokkan `APP_PORT` dengan App Port CloudPanel & argumen `setup-systemd.sh`. |
+| **DNS_PROBE_FINISHED_NXDOMAIN** / **Error 1033** | Public hostname `arsip` belum dibuat (Tahap 10d) atau layanan `cloudflared` mati. `systemctl status cloudflared`; cek dashboard tunnel **HEALTHY**. |
+| **400 Bad Request / DisallowedHost** | `DJANGO_ALLOWED_HOSTS` belum `arsip.stkiphermon.web.id`. Perbaiki `.env`, lalu `sudo systemctl restart simpan-surat`. |
+| **403 Forbidden (CSRF verification failed)** | `DJANGO_CSRF_TRUSTED_ORIGINS` harus `https://arsip.stkiphermon.web.id` (dengan `https://`, tanpa `/` di akhir). Restart layanan. |
+| **500 Internal Server Error** — log menyebut `Missing staticfiles manifest` / `staticfiles.json` | Pastikan `.env` berisi `DJANGO_SETTINGS_MODULE=config.settings.prod`, lalu jalankan ulang `bash deploy/cloudpanel/install.sh` dan restart. |
+| **CSS/JS tidak termuat** | Jalankan ulang `bash deploy/cloudpanel/install.sh` (`collectstatic`), hard-refresh browser `Ctrl+F5`. |
+| **Error 526 / 521 / 522** dari Cloudflare | SSL/TLS mode belum **Full (strict)** (coba **Full**), atau tunnel tidak HEALTHY, atau Gunicorn mati. |
+| **413 Request Entity Too Large** | Hanya terjadi bila lewat Nginx langsung (Lampiran C): tambahkan `client_max_body_size 20m;` di Vhost CloudPanel. Lewat tunnel: batas Cloudflare Free 100 MB per request (unggahan aplikasi per potongan jadi aman). |
+| **Access denied for user** MySQL | `DB_NAME`/`DB_USER`/`DB_PASSWORD` di `.env` salah, atau DB belum dibuat. `DB_HOST=127.0.0.1`, `DB_PORT=3306`. |
+| `DJANGO_SECRET_KEY produksi wajib` | Secret masih placeholder / < 32 karakter. Buat baru dengan `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`. |
+| `SCAN_BACKEND=dev-noop ...` | Ganti `SCAN_BACKEND=clamd` di `.env`. |
+| `pip install mysqlclient` gagal | Paket sistem belum terpasang — jalankan perintah apt Tahap 4b, ulangi `install.sh`. |
+| `install.sh` gagal `Permission denied` | Dijalankan sebagai root, atau folder milik root. Jalankan sebagai `stkiphermon-arsip`; perbaiki `chown -R stkiphermon-arsip:stkiphermon-arsip ...`. |
+| `git clone`: *destination path '.' already exists and is not empty* | Pakai cara `app-tmp` di Tahap 5. |
+| Lampiran lama **Karantina** | ClamAV mati/tidak terhubung atau worker mati. `systemctl status clamav-daemon simpan-surat-worker`; `clamdscan --ping 1`; cek halaman Pengaturan → Status Pemindai. |
+| Lampiran ditolak "Tidak dapat diperiksa lengkap" | Melebihi batas ClamAV / arsip rusak. Pastikan `MaxFileSize`/`MaxScanSize`/`StreamMaxLength` 1100M lalu restart `clamav-daemon`. |
+| **Redirect URI mismatch** saat login Google | Daftarkan persis `https://arsip.stkiphermon.web.id/auth/google/callback/` di Google Cloud Console. |
+| Email/website lain mati setelah pindah NS | Record MX/TXT/A lama belum disalin ke Cloudflare (Tahap 1a–1b). Salin ulang dari catatan; MX/TXT = DNS only. |
+| Perubahan `.env` tidak berpengaruh | Restart layanan: `sudo systemctl restart simpan-surat simpan-surat-worker`. |
+| CloudPanel Let's Encrypt gagal | Wajar — server lokal tanpa IP publik. Tidak perlu: gunakan Cloudflare Tunnel (Tahap 10). |
 
-**Perintah diagnosis cepat (sesi ROOT 🟥):**
+**Diagnosis cepat (sesi ROOT 🟥):**
 
 ```bash
-systemctl status simpan-surat simpan-surat-worker --no-pager
+systemctl status simpan-surat simpan-surat-worker cloudflared --no-pager
 journalctl -u simpan-surat -n 100 --no-pager
 journalctl -u simpan-surat-worker -n 100 --no-pager
-tail -n 100 /home/stkiphermontimika-arsip/logs/error.log 2>/dev/null
+journalctl -u cloudflared -n 50 --no-pager
+curl -s -H "Host: arsip.stkiphermon.web.id" http://127.0.0.1:8000/healthz/
 ```
 
 ---
 
-## 18. Lampiran: daftar perintah penting
+## Lampiran A — Daftar perintah & alamat penting
 
 ```bash
-# == SITE USER (stkiphermontimika-arsip) ==
-cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id   # folder aplikasi
+# == SITE USER (stkiphermon-arsip) ==
+cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id   # folder aplikasi
 bash deploy/cloudpanel/install.sh                            # install/update aplikasi
 bash deploy/cloudpanel/backup.sh                             # backup manual
 nano .env                                                    # edit konfigurasi
@@ -664,29 +664,134 @@ crontab -l                                                   # lihat jadwal cron
 
 # Buat admin manual (settings produksi)
 DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin \
-  --username admin --email admin@stkiphermontimika.ac.id --password 'SandiKuatAnda123' --nama "Administrator"
+  --username admin --email admin@stkiphermon.web.id --password 'SandiKuatAnda123' --nama "Administrator"
 
 # == ROOT (sudo) ==
-sudo bash /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id/deploy/cloudpanel/setup-systemd.sh \
-  stkiphermontimika-arsip arsip.stkiphermontimika.ac.id 8000
-sudo systemctl restart simpan-surat simpan-surat-worker         # restart aplikasi
-systemctl status simpan-surat simpan-surat-worker --no-pager    # cek status
-journalctl -u simpan-surat -f                                   # lihat log langsung
-clamdscan --ping 1                                              # cek ClamAV
+bash /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/deploy/cloudpanel/setup-systemd.sh \
+  stkiphermon-arsip arsip.stkiphermon.web.id 8000
+sudo systemctl restart simpan-surat simpan-surat-worker          # restart aplikasi
+sudo systemctl status simpan-surat simpan-surat-worker cloudflared --no-pager
+journalctl -u simpan-surat -f                                    # log aplikasi
+journalctl -u cloudflared -f                                     # log tunnel
+clamdscan --ping 1                                               # cek ClamAV
 ```
-
-**Alamat & kunci penting:**
 
 | Hal | Nilai |
 |---|---|
-| URL aplikasi | `https://arsip.stkiphermontimika.ac.id` |
-| Health check | `https://arsip.stkiphermontimika.ac.id/healthz/` |
-| Folder aplikasi | `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id` |
-| Penyimpanan lampiran | `/home/stkiphermontimika-arsip/data/simpan-surat/private` |
-| Branding (logo) | `/home/stkiphermontimika-arsip/data/simpan-surat/branding` |
-| File konfigurasi | `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id/.env` |
-| Layanan | `simpan-surat` (web) dan `simpan-surat-worker` (pemindai) |
+| URL aplikasi | `https://arsip.stkiphermon.web.id` |
+| Health check | `https://arsip.stkiphermon.web.id/healthz/` |
+| Folder aplikasi | `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id` |
+| Penyimpanan lampiran | `/home/stkiphermon-arsip/data/simpan-surat/private` |
+| Branding (logo) | `/home/stkiphermon-arsip/data/simpan-surat/branding` |
+| File konfigurasi | `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/.env` |
+| Layanan | `simpan-surat` (web), `simpan-surat-worker` (pemindai), `cloudflared` (tunnel) |
 | Port aplikasi internal | `127.0.0.1:8000` |
-| Redirect URI Google | `https://arsip.stkiphermontimika.ac.id/auth/google/callback/` |
+| Redirect URI Google | `https://arsip.stkiphermon.web.id/auth/google/callback/` |
+| Tunnel | dashboard Cloudflare → Zero Trust → Networks → Tunnels → `arsip-stkiphermon` |
+
+---
+
+## Lampiran B — Pindah domain dari instalasi lama
+
+Jika aplikasi sudah berjalan di domain lama `arsip.stkiphermontimika.ac.id` dengan Site User
+**`stkiphermontimika-arsip`** (folder `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id`),
+ada 2 pilihan:
+
+### Opsi B1 — Domain baru menunjuk ke instalasi lama (paling cepat, tanpa instal ulang)
+
+Cara: tambahkan hostname baru di Cloudflare Tunnel yang sama ke port aplikasi yang sudah jalan
+(`127.0.0.1:8000`). Aplikasi, database, dan penyimpanan lama tetap dipakai.
+
+1. **Di Cloudflare Tunnel** (Zero Trust → Networks → Tunnels → pilih tunnel yang aktif):
+   tambah **Public Hostname**:
+   - Subdomain `arsip`, Domain `stkiphermon.web.id`, Service HTTP `127.0.0.1:8000`
+   - Pastikan domain `stkiphermon.web.id` sudah Active di Cloudflare (Tahap 1) — record
+     `CNAME arsip` dibuat otomatis.
+2. **Di server, update `.env`** (sesi SITE USER 🟦 untuk instalasi lama):
+
+   ```bash
+   cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+   nano .env
+   ```
+
+   Ubah:
+   ```dotenv
+   DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id
+   DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id
+   ```
+   (Tambahkan juga domain lama dipisah koma bila masih ingin keduanya bisa diakses:
+   `DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id,arsip.stkiphermontimika.ac.id` dan
+   `DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id,https://arsip.stkiphermontimika.ac.id`.)
+
+3. **Restart layanan** (sesi ROOT 🟥):
+
+   ```bash
+   systemctl restart simpan-surat simpan-surat-worker
+   ```
+
+4. **Google OAuth (jika dipakai):** tambahkan redirect URI baru
+   `https://arsip.stkiphermon.web.id/auth/google/callback/` di Google Cloud Console, lalu di
+   aplikasi **Pengaturan & Branding → Masuk dengan Google** simpan ulang.
+
+5. Uji `https://arsip.stkiphermon.web.id/healthz/` dan login.
+
+> Catatan: folder & Site User lama (`stkiphermontimika-arsip`) tetap. Tidak perlu mengubah
+> systemd/vhost. Jika nanti menghapus situs lama di CloudPanel, pastikan layanan systemd
+> (`APP_DIR`) tidak ikut terhapus.
+
+### Opsi B2 — Instalasi baru untuk domain baru + pindahkan data lama
+
+Cocok bila ingin CloudPanel memiliki situs terpisah untuk domain baru.
+
+1. Ikuti Tahap 2–10 dengan Site User baru (mis. `stkiphermon-arsip`) dan database baru
+   (mis. `simpan_surat` — jika nama sama sudah dipakai, gunakan `simpan_surat_new`).
+2. **Pindahkan database lama ke database baru** (di sesi ROOT/terminal):
+
+   ```bash
+   # dump DB lama
+   mysqldump -u <DB_USER_LAMA> -p'<DB_PASS_LAMA>' <DB_NAME_LAMA> > /tmp/simpan_surat.sql
+   # import ke DB baru
+   mysql -u <DB_USER_BARU> -p'<DB_PASS_BARU>' <DB_NAME_BARU> < /tmp/simpan_surat.sql
+   rm -f /tmp/simpan_surat.sql
+   ```
+
+   Lalu sesuaikan `DB_NAME`/`DB_USER`/`DB_PASSWORD` di `.env` baru dan jalankan
+   `bash deploy/cloudpanel/install.sh` sebagai site user baru.
+3. **Pindahkan lampiran & branding** (path di database bersifat relatif, jadi cukup salin folder):
+
+   ```bash
+   mkdir -p /home/stkiphermon-arsip/data/simpan-surat
+   cp -a /home/stkiphermontimika-arsip/data/simpan-surat/private /home/stkiphermon-arsip/data/simpan-surat/
+   cp -a /home/stkiphermontimika-arsip/data/simpan-surat/branding /home/stkiphermon-arsip/data/simpan-surat/
+   chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/data
+   ```
+
+4. Aktifkan tunnel/Public Hostname untuk domain baru ke `127.0.0.1:8000` (port site baru; jika
+   bentrok dengan site lama, ganti `APP_PORT` dan App Port CloudPanel site baru, mis. 8001).
+5. Perbarui redirect URI Google dan backup path (Tahap 12–13).
+
+---
+
+## Lampiran C — Jika memakai IP publik + Let's Encrypt
+
+Hanya bila router/server punya **IP publik** dan port 80/443 bisa dibuka (bukan CGNAT).
+Cek di sesi ROOT: `curl -4 -s ifconfig.me` → bandingkan dengan WAN IP router.
+
+1. Router: reservasi DHCP IP server (`192.168.1.100`), lalu port forwarding TCP 80 & 443
+   → `192.168.1.100:80` dan `192.168.1.100:443`.
+2. Cloudflare DNS → Records → tambah `A` `arsip` → `<IP publik router>`, Proxy status
+   **DNS only (awan abu-abu)** untuk sementara.
+3. Di server, ubah `DJANGO_ALLOWED_HOSTS`/`DJANGO_CSRF_TRUSTED_ORIGINS` tetap memakai domain
+   (tidak berubah), lalu restart.
+4. CloudPanel → **Sites → arsip.stkiphermon.web.id → SSL/TLS → Actions → New Let's Encrypt
+   Certificate**.
+5. Vhost CloudPanel: tambahkan `client_max_body_size 20m;` di dalam blok `server { }`.
+6. Setelah sertifikat jadi, Anda boleh menyalakan proxy Cloudflare (oranye) dengan
+   **Cloudflare Origin Certificate** (SSL/TLS → Origin Server → Create Certificate → salin ke
+   CloudPanel SSL/TLS → Custom Certificate) dan SSL mode **Full (strict)**.
+7. Untuk skenario ini, Langkah 10 (Cloudflare Tunnel) tidak dipakai. Uji
+   `https://arsip.stkiphermon.web.id/healthz/`.
+
+---
 
 Panduan ringkas lainnya: `docs/DEPLOYMENT-CLOUDPANEL.md` dan `docs/OPERATIONS.md`.
