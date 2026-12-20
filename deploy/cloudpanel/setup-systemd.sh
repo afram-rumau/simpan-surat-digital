@@ -14,7 +14,7 @@ APP_PORT="${3:-8000}"
 
 if [ -z "$SITE_USER" ] || [ -z "$DOMAIN" ]; then
   echo "Pemakaian: sudo bash setup-systemd.sh <site_user> <domain> [app_port]"
-  echo "Contoh:    sudo bash setup-systemd.sh simpan-surat arsip.stkiphermontimika.ac.id 8000"
+  echo "Contoh:    sudo bash setup-systemd.sh stkiphermontimika-arsip arsip.stkiphermontimika.ac.id 8000"
   exit 1
 fi
 
@@ -25,6 +25,17 @@ if [ ! -d "$APP_DIR" ]; then
 fi
 if [ ! -x "$APP_DIR/venv/bin/gunicorn" ]; then
   echo "!! Gunicorn belum terpasang di $APP_DIR/venv. Jalankan dulu: bash deploy/cloudpanel/install.sh"
+  exit 1
+fi
+if [ ! -f "$APP_DIR/.env" ]; then
+  echo "!! Berkas $APP_DIR/.env belum ada. Jalankan dulu: bash deploy/cloudpanel/install.sh"
+  exit 1
+fi
+ENV_OWNER="$(stat -c '%U' "$APP_DIR/.env" 2>/dev/null || echo "")"
+if [ "$ENV_OWNER" != "$SITE_USER" ]; then
+  echo "!! Pemilik $APP_DIR/.env adalah '${ENV_OWNER:-?}', padahal Site User yang diminta '${SITE_USER}'."
+  echo "   Layanan tidak akan bisa membaca .env (Permission denied). Perbaiki dulu:"
+  echo "   chown -R ${SITE_USER}:${SITE_USER} \"$APP_DIR\" && chmod 600 \"$APP_DIR/.env\""
   exit 1
 fi
 

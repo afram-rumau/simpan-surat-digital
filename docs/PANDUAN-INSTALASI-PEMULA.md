@@ -10,7 +10,7 @@
 > ditandai dengan `IP_SERVER`, `SandiKuatAnda123`, dsb.
 >
 > **Dua jenis sesi SSH:**
-> - 🟦 **Sesi SITE USER** — login sebagai `simpan-surat` (dibuat CloudPanel). Semua perintah
+> - 🟦 **Sesi SITE USER** — login sebagai `stkiphermontimika-arsip` (Site User yang dibuat CloudPanel). Semua perintah
 >   yang tidak diawali `sudo` dijalankan di sini.
 > - 🟥 **Sesi ROOT** — login sebagai `root` (atau user yang punya `sudo`). Semua perintah
 >   yang diawali `sudo` / instalasi paket sistem dijalankan di sini.
@@ -61,8 +61,8 @@ Gunicorn (systemd: simpan-surat.service)  ──► Django (Simpan Surat Digital
    └──► scan_worker    (systemd: simpan-surat-worker.service, antrean pemindaian)
 
 Berkas lampiran disimpan di luar folder web:
-/home/simpan-surat/data/simpan-surat/private
-/home/simpan-surat/data/simpan-surat/branding
+/home/stkiphermontimika-arsip/data/simpan-surat/private
+/home/stkiphermontimika-arsip/data/simpan-surat/branding
 ```
 
 **Yang harus Anda siapkan sebelum mulai:**
@@ -72,7 +72,7 @@ Berkas lampiran disimpan di luar folder web:
 | Server baru | Ubuntu 24.04 (disarankan), **CloudPanel v2 sudah terpasang**, akses `https://IP_SERVER:8443` |
 | Akses root / `sudo` | Untuk memasang paket sistem (Python dev, ClamAV) dan systemd. Minta ke penyedia VPS bila belum ada |
 | Akses panel DNS domain | Untuk menambah record `arsip` → IP server (mis. di Cloudflare / registrar) |
-| Beban akhir | Harus bisa login SSH sebagai `simpan-surat` (password dibuat saat Langkah 3) |
+| Beban akhir | Harus bisa login SSH sebagai `stkiphermontimika-arsip` (password dibuat saat Langkah 3) |
 | (Opsional) Google Cloud Console | Hanya jika ingin tombol "Masuk dengan Google" |
 | (Opsional) Tujuan backup | Disk eksternal / NFS / SMB untuk cadangan mingguan |
 
@@ -133,15 +133,19 @@ Berkas lampiran disimpan di luar folder web:
    | Domain Name | `arsip.stkiphermontimika.ac.id` |
    | Python Version | `3.12` (atau versi 3.12+ yang tersedia) |
    | App Port | `8000` |
-   | Site User | `simpan-surat` |
-   | Password | sandi kuat untuk user SSH `simpan-surat` — **salin & simpan** |
+   | Site User | `stkiphermontimika-arsip` (nama yang dibuat CloudPanel di server ini) |
+   | Password | sandi kuat untuk user SSH `stkiphermontimika-arsip` — **salin & simpan** |
 
-   Jika `simpan-surat` tidak bisa dipakai, catat Site User yang dibuat CloudPanel dan
-   **ganti semua tulisan `simpan-surat` di seluruh panduan ini** dengan nama tersebut.
+   > **Penting:** CloudPanel bisa membuat nama Site User sendiri (mis. dari nama domain,
+   > seperti `stkiphermontimika-arsip`). Cek di menu **Sites** atau dengan `ls /home`.
+   > Jika Site User di server Anda berbeda, **ganti semua tulisan `stkiphermontimika-arsip`
+   > di seluruh panduan ini** dengan nama tersebut. Pastikan argumen pertama
+   > `setup-systemd.sh` di Langkah 9 memakai Site User yang sama — bila salah, layanan
+   > tidak bisa membaca `.env` (`Permission denied`).
 
 3. Klik **Create Site**. CloudPanel akan membuat:
-   - folder aplikasi: `/home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id`
-   - user Linux `simpan-surat`
+   - folder aplikasi: `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id`
+   - user Linux `stkiphermontimika-arsip`
    - vhost Nginx yang meneruskan trafik ke `127.0.0.1:8000`
 
 > **Catatan:** App Port `8000` harus sama dengan `APP_PORT=8000` di `.env` dan argumen
@@ -158,14 +162,14 @@ Dari PowerShell / Terminal di komputer Anda:
 
 ```powershell
 # Sesi SITE USER (dipakai untuk perintah aplikasi)
-ssh simpan-surat@IP_SERVER
+ssh stkiphermontimika-arsip@IP_SERVER
 
 # Sesi ROOT (buka jendela PowerShell baru, dipakai untuk paket sistem & systemd)
 ssh root@IP_SERVER
 ```
 
 Saat pertama kali login, ketik `yes` bila muncul pertanyaan *fingerprint*, lalu masukkan
-password. Di sesi SSH tampilan terminal akan berubah menjadi seperti `simpan-surat@server:~$`.
+password. Di sesi SSH tampilan terminal akan berubah menjadi seperti `stkiphermontimika-arsip@server:~$`.
 
 > Jika `root@IP_SERVER` ditolak, login sebagai user sudo Anda, atau minta penyedia VPS
 > mengaktifkan akses root.
@@ -198,7 +202,7 @@ Harus menampilkan `Python 3.12.x` (atau lebih baru). Jika muncul pesan untuk mem
 Di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
 ls -la
 ```
 
@@ -234,7 +238,7 @@ Anda harus melihat `manage.py`, `requirements.txt`, `deploy`, `apps`, `config`, 
 Masih di sesi **SITE USER** 🟦, di folder aplikasi:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
 cp deploy/cloudpanel/.env.example .env
 chmod 600 .env
 ```
@@ -271,8 +275,8 @@ APP_PORT=8000
 GUNICORN_WORKERS=3
 GUNICORN_THREADS=2
 
-PRIVATE_STORAGE_ROOT=/home/simpan-surat/data/simpan-surat/private
-BRANDING_STORAGE_ROOT=/home/simpan-surat/data/simpan-surat/branding
+PRIVATE_STORAGE_ROOT=/home/stkiphermontimika-arsip/data/simpan-surat/private
+BRANDING_STORAGE_ROOT=/home/stkiphermontimika-arsip/data/simpan-surat/branding
 
 LAMPIRAN_MAKS_TOTAL_BYTES=1073741824
 UPLOAD_CHUNK_MAX_BYTES=8388608
@@ -299,7 +303,7 @@ Simpan: `Ctrl+O` → `Enter` → keluar `Ctrl+X`.
 - `SCAN_BACKEND` **wajib** `clamd` (atau `clamscan`) di produksi; `dev-noop` akan ditolak.
 - `PRIVATE_STORAGE_ROOT` sengaja di luar folder `htdocs` agar lampiran tidak bisa diakses
   langsung lewat web. Pastikan path-nya memakai nama Site User yang benar.
-- Jika Site User Anda bukan `simpan-surat`, ganti `/home/simpan-surat/...` sesuai Site User.
+- Jika Site User Anda bukan `stkiphermontimika-arsip`, ganti `/home/stkiphermontimika-arsip/...` sesuai Site User.
 
 ---
 
@@ -308,7 +312,7 @@ Simpan: `Ctrl+O` → `Enter` → keluar `Ctrl+X`.
 Masih di sesi **SITE USER** 🟦, di folder aplikasi:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
 bash deploy/cloudpanel/install.sh
 ```
 
@@ -325,8 +329,8 @@ Skrip ini mengerjakan (otomatis, ±2–5 menit tergantung internet):
 Tanda berhasil: muncul pesan `Instalasi selesai.` dan tidak ada tulisan `Traceback` / `Error`.
 
 > **Jangan jalankan skrip ini dengan `sudo`.** Semua file di folder aplikasi harus milik
-> user `simpan-surat`. Jika pernah terlanjur dijalankan sebagai root, perbaiki dengan:
-> `sudo chown -R simpan-surat:simpan-surat /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id /home/simpan-surat/data`
+> user `stkiphermontimika-arsip`. Jika pernah terlanjur dijalankan sebagai root, perbaiki dengan:
+> `sudo chown -R stkiphermontimika-arsip:stkiphermontimika-arsip /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id /home/stkiphermontimika-arsip/data`
 
 **Jika gagal di tengah jalan:** baca pesan galatnya, perbaiki (lihat bagian Troubleshooting),
 lalu jalankan ulang `bash deploy/cloudpanel/install.sh` — skripnya aman diulang.
@@ -341,7 +345,7 @@ Jika Anda mengisi `ADMIN_*` di `.env` pada Langkah 6, akun admin **sudah dibuat*
 Jika tidak mengisi `ADMIN_*`, buat manual di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
 DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin \
   --username admin \
   --email admin@stkiphermontimika.ac.id \
@@ -363,8 +367,8 @@ Layanan ini membuat aplikasi (Gunicorn di `127.0.0.1:8000`) dan worker pemindaia
 Di sesi **ROOT** 🟥:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
-sudo bash deploy/cloudpanel/setup-systemd.sh simpan-surat arsip.stkiphermontimika.ac.id 8000
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
+sudo bash deploy/cloudpanel/setup-systemd.sh stkiphermontimika-arsip arsip.stkiphermontimika.ac.id 8000
 ```
 
 Tiga argumen itu artinya: `<site_user> <domain> <app_port>` — sesuaikan bila berbeda.
@@ -493,7 +497,7 @@ lampiran yang tertunda.
 4. Salin **Client ID** dan **Client secret** ke `.env` di sesi **SITE USER** 🟦:
 
    ```bash
-   cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+   cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
    nano .env
    ```
 
@@ -522,11 +526,11 @@ lampiran yang tertunda.
 
 1. Siapkan folder tujuan backup **di luar server utama** (disk eksternal / NFS / SMB / backup
    storage), contoh `/mnt/backup-kampus/simpan-surat`. Pastikan bisa ditulis oleh user
-   `simpan-surat` (atau buat foldernya dan `sudo chown simpan-surat:simpan-surat ...`).
+   `stkiphermontimika-arsip` (atau buat foldernya dan `sudo chown stkiphermontimika-arsip:stkiphermontimika-arsip ...`).
 2. Di sesi **SITE USER** 🟦:
 
    ```bash
-   cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+   cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
    cp deploy/cloudpanel/backup.env.example deploy/cloudpanel/backup.env
    chmod 600 deploy/cloudpanel/backup.env
    nano deploy/cloudpanel/backup.env
@@ -559,8 +563,8 @@ lampiran yang tertunda.
    Pilih editor `nano` jika ditanya, lalu tambahkan baris berikut di paling bawah:
 
    ```cron
-   0 2 * * 0 cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/simpan-surat/logs/backup.log 2>&1
-   15 1 * * * cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id && DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py bersihkan_unggahan >> /home/simpan-surat/logs/bersihkan.log 2>&1
+   0 2 * * 0 cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermontimika-arsip/logs/backup.log 2>&1
+   15 1 * * * cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id && DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py bersihkan_unggahan >> /home/stkiphermontimika-arsip/logs/bersihkan.log 2>&1
    ```
 
    Simpan, lalu cek: `crontab -l`.
@@ -596,7 +600,7 @@ Jika ada perubahan kode di GitHub:
 Di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id
 git pull
 bash deploy/cloudpanel/install.sh
 ```
@@ -627,7 +631,8 @@ Lalu cek lagi `https://arsip.stkiphermontimika.ac.id/healthz/` dan login.
 | Saat `install.sh`: `ConfigError` / `DJANGO_SECRET_KEY produksi wajib` | `DJANGO_SECRET_KEY` masih placeholder atau < 32 karakter. Buat baru dengan `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`. |
 | Saat `install.sh`: `SCAN_BACKEND=dev-noop ...` | Ganti `SCAN_BACKEND=clamd` di `.env`. |
 | `install.sh` gagal saat `pip install mysqlclient` | Paket sistem belum terpasang. Di sesi root jalankan perintah apt di Langkah 4b, lalu ulangi `install.sh`. |
-| `install.sh` gagal `Permission denied` | Anda menjalankannya sebagai root/sudo atau folder milik root. Jalankan sebagai `simpan-surat`, dan perbaiki kepemilikan: `sudo chown -R simpan-surat:simpan-surat /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id /home/simpan-surat/data`. |
+| `install.sh` gagal `Permission denied` | Anda menjalankannya sebagai root/sudo atau folder milik root. Jalankan sebagai `stkiphermontimika-arsip`, dan perbaiki kepemilikan: `sudo chown -R stkiphermontimika-arsip:stkiphermontimika-arsip /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id /home/stkiphermontimika-arsip/data`. |
+| Layanan error `Permission denied: .../.env` | Unit systemd memakai Site User yang salah atau `.env` milik root. Jalankan ulang `setup-systemd.sh` dengan Site User yang benar (`stkiphermontimika-arsip`), lalu `chown` folder aplikasi ke site user. |
 | `git clone`: *destination path '.' already exists and is not empty* | Pakai cara `app-tmp` di Langkah 5. |
 | Lampiran lama berstatus **Karantina** | ClamAV tidak berjalan/tidak terhubung atau worker mati. Cek `systemctl status clamav-daemon simpan-surat-worker`, lalu `clamdscan --ping 1`. Pastikan halaman Pengaturan → Status Pemindai: **Tersedia**. |
 | Lampiran ditolak "Tidak dapat diperiksa lengkap" | Berkas melebihi batas ClamAV atau arsip rusak. Pastikan `MaxFileSize`/`MaxScanSize`/`StreamMaxLength` sudah 1100M (Langkah 12) lalu restart `clamav-daemon`. |
@@ -642,7 +647,7 @@ Lalu cek lagi `https://arsip.stkiphermontimika.ac.id/healthz/` dan login.
 systemctl status simpan-surat simpan-surat-worker --no-pager
 journalctl -u simpan-surat -n 100 --no-pager
 journalctl -u simpan-surat-worker -n 100 --no-pager
-tail -n 100 /home/simpan-surat/logs/error.log 2>/dev/null
+tail -n 100 /home/stkiphermontimika-arsip/logs/error.log 2>/dev/null
 ```
 
 ---
@@ -650,8 +655,8 @@ tail -n 100 /home/simpan-surat/logs/error.log 2>/dev/null
 ## 18. Lampiran: daftar perintah penting
 
 ```bash
-# == SITE USER (simpan-surat) ==
-cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id   # folder aplikasi
+# == SITE USER (stkiphermontimika-arsip) ==
+cd /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id   # folder aplikasi
 bash deploy/cloudpanel/install.sh                            # install/update aplikasi
 bash deploy/cloudpanel/backup.sh                             # backup manual
 nano .env                                                    # edit konfigurasi
@@ -662,8 +667,8 @@ DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_adm
   --username admin --email admin@stkiphermontimika.ac.id --password 'SandiKuatAnda123' --nama "Administrator"
 
 # == ROOT (sudo) ==
-sudo bash /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id/deploy/cloudpanel/setup-systemd.sh \
-  simpan-surat arsip.stkiphermontimika.ac.id 8000
+sudo bash /home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id/deploy/cloudpanel/setup-systemd.sh \
+  stkiphermontimika-arsip arsip.stkiphermontimika.ac.id 8000
 sudo systemctl restart simpan-surat simpan-surat-worker         # restart aplikasi
 systemctl status simpan-surat simpan-surat-worker --no-pager    # cek status
 journalctl -u simpan-surat -f                                   # lihat log langsung
@@ -676,10 +681,10 @@ clamdscan --ping 1                                              # cek ClamAV
 |---|---|
 | URL aplikasi | `https://arsip.stkiphermontimika.ac.id` |
 | Health check | `https://arsip.stkiphermontimika.ac.id/healthz/` |
-| Folder aplikasi | `/home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id` |
-| Penyimpanan lampiran | `/home/simpan-surat/data/simpan-surat/private` |
-| Branding (logo) | `/home/simpan-surat/data/simpan-surat/branding` |
-| File konfigurasi | `/home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id/.env` |
+| Folder aplikasi | `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id` |
+| Penyimpanan lampiran | `/home/stkiphermontimika-arsip/data/simpan-surat/private` |
+| Branding (logo) | `/home/stkiphermontimika-arsip/data/simpan-surat/branding` |
+| File konfigurasi | `/home/stkiphermontimika-arsip/htdocs/arsip.stkiphermontimika.ac.id/.env` |
 | Layanan | `simpan-surat` (web) dan `simpan-surat-worker` (pemindai) |
 | Port aplikasi internal | `127.0.0.1:8000` |
 | Redirect URI Google | `https://arsip.stkiphermontimika.ac.id/auth/google/callback/` |
