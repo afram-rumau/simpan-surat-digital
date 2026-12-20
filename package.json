@@ -1,0 +1,13 @@
+{
+  "name": "simpan-surat-digital",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build pipeline aset statis Simpan Surat Digital (Tailwind CSS)",
+  "scripts": {
+    "build:css": "tailwindcss -c static_src/tailwind.config.js -i static_src/css/input.css -o static/css/app.css --minify",
+    "watch:css": "tailwindcss -c static_src/tailwind.config.js -i static_src/css/input.css -o static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Env & secrets
+.env
+deploy/cloudpanel/backup.env
+
+# Local tools & databases
+.tools/
+storage/
+staticfiles/
+scripts/dev_db.local.ps1
+
+# Node (hanya build CSS; node_modules tidak di-commit)
+node_modules/
+
+# Superpowers scratch
+.superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

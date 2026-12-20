@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/static/fonts/plus-jakarta-sans-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/static/fonts/plus-jakarta-sans-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/inter-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/inter-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/static/fonts/inter-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/jetbrains-mono-500.woff2') format('woff2');
+}
+
+@layer base {
+  :root {
+    --c-primary: 14 40 65;
+    --c-accent: 255 209 0;
+    --c-surface: 255 255 255;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface-muted font-body text-body-md text-on-surface antialiased;
+  }
+  [x-cloak] {
+    display: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-sm rounded px-md font-headline text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-on-primary hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply btn border border-outline-strong bg-surface text-primary hover:bg-surface-hover;
+  }
+  .btn-danger-outline {
+    @apply btn border border-error-solid bg-surface text-error-solid hover:bg-error;
+  }
+  .btn-ghost {
+    @apply btn text-primary hover:bg-surface-hover;
+  }
+  .btn-sm {
+    @apply h-9 px-md text-label-md;
+  }
+  .btn-xs {
+    @apply h-8 rounded px-sm text-label-sm;
+  }
+  .input {
+    @apply h-11 w-full rounded border border-outline-strong bg-surface px-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20;
+  }
+  .input-sm {
+    @apply h-9 px-md text-body-sm;
+  }
+  .textarea {
+    @apply w-full rounded border border-outline-strong bg-surface p-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20;
+  }
+  .label-field {
+    @apply text-label-md text-on-surface;
+  }
+  .card {
+    @apply rounded-md border border-outline bg-surface shadow-soft;
+  }
+  .card-pad {
+    @apply p-lg;
+  }
+  .badge {
+    @apply inline-flex items-center gap-xs whitespace-nowrap rounded-full px-sm py-xs text-label-sm;
+  }
+  .badge-umum {
+    @apply badge bg-success text-on-success;
+  }
+  .badge-internal {
+    @apply badge bg-warning text-on-warning;
+  }
+  .badge-rahasia {
+    @apply badge bg-error text-on-error;
+  }
+  .badge-netral {
+    @apply badge bg-surface-muted text-on-surface-variant;
+  }
+  .badge-info {
+    @apply badge bg-info text-on-info;
+  }
+  .badge-sukses {
+    @apply badge bg-success text-on-success;
+  }
+  .badge-error {
+    @apply badge bg-error text-on-error;
+  }
+  .badge-warning {
+    @apply badge bg-warning text-on-warning;
+  }
+  .table-arsip {
+    @apply w-full border-collapse text-left;
+  }
+  .table-arsip thead {
+    @apply border-b border-outline bg-surface-muted;
+  }
+  .table-arsip th {
+    @apply whitespace-nowrap px-md py-3 text-label-sm font-semibold uppercase text-on-surface-variant;
+  }
+  .table-arsip td {
+    @apply px-md py-3.5 align-middle text-body-sm text-on-surface;
+  }
+  .table-arsip tbody tr {
+    @apply border-b border-outline transition-colors last:border-b-0 hover:bg-surface-hover;
+  }
+  .nav-item {
+    @apply flex items-center gap-sm border-l-[3px] border-transparent px-md py-2.5 text-body-md text-on-primary/80 transition-colors hover:bg-on-primary/5 hover:text-on-primary;
+  }
+  .nav-item-active {
+    @apply flex items-center gap-sm border-l-[3px] border-accent bg-on-primary/10 px-md py-2.5 font-headline text-label-lg text-on-primary;
+  }
+  .errorlist {
+    @apply mt-xs list-none p-0 text-body-sm text-error-solid;
+  }
+  .errorlist li {
+    @apply mt-xs;
+  }
+}
