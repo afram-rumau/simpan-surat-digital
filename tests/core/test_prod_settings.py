@@ -111,6 +111,10 @@ def test_file_deploy_ada_dan_placeholder_lengkap():
         isi = (folder / nama).read_text(encoding="utf-8")
         assert "__SITE_USER__" in isi and "__APP_DIR__" in isi
         assert "[Unit]" in isi and "[Service]" in isi and "[Install]" in isi
+        assert "Environment=DJANGO_SETTINGS_MODULE=config.settings.prod" in isi
+
+    install = (folder / "install.sh").read_text(encoding="utf-8")
+    assert "config.settings.prod" in install, "install.sh harus memakai settings produksi"
 
     gunicorn = (folder / "gunicorn.conf.py").read_text(encoding="utf-8")
     for kunci in ["bind", "workers", "timeout", "forwarded_allow_ips", "accesslog"]:
@@ -118,6 +122,7 @@ def test_file_deploy_ada_dan_placeholder_lengkap():
 
     env_contoh = (folder / ".env.example").read_text(encoding="utf-8")
     for kunci in [
+        "DJANGO_SETTINGS_MODULE=config.settings.prod",
         "DJANGO_SECRET_KEY=",
         "DJANGO_ALLOWED_HOSTS=",
         "DB_NAME=",
@@ -144,7 +149,7 @@ def test_vendor_js_tanpa_sourcemap():
 
 
 def test_dokumentasi_ada():
-    for nama in ["README.md", "docs/DEPLOYMENT-CLOUDPANEL.md", "docs/OPERATIONS.md"]:
+    for nama in ["README.md", "docs/DEPLOYMENT-CLOUDPANEL.md", "docs/OPERATIONS.md", "docs/PANDUAN-INSTALASI-PEMULA.md"]:
         assert (BASE_DIR / nama).exists(), nama
     deploy = (BASE_DIR / "docs" / "DEPLOYMENT-CLOUDPANEL.md").read_text(encoding="utf-8").lower()
     for kata in ["cloudpanel", "clamav", "google", "client_max_body_size", "systemd", "backup"]:

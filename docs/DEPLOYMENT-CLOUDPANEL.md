@@ -10,7 +10,7 @@ Panduan langkah demi langkah memasang **Simpan Surat Digital** di server lokal U
 ## 0. Prasyarat
 
 - Server Ubuntu 24.04 (disarankan) dengan CloudPanel terpasang dan dapat diakses via `https://IP:8443`.
-- Domain/subdomain (mis. `arsip.stkip-hermon.ac.id`) dengan **A record** mengarah ke IP server.
+- Domain/subdomain (mis. `arsip.stkiphermontimika.ac.id`) dengan **A record** mengarah ke IP server.
 - Akses SSH sebagai **site user** CloudPanel (dan akses `sudo`/root untuk systemd, ClamAV, vhost).
 - Paket sistem untuk kompilasi `mysqlclient` & Pillow (sekali saja, sebagai root):
 
@@ -31,12 +31,12 @@ CloudPanel → **Databases → Add Database**:
 
 CloudPanel → **Sites → + Add Site → Create a Python Site**:
 
-- Domain Name: `arsip.stkip-hermon.ac.id`
+- Domain Name: `arsip.stkiphermontimika.ac.id`
 - Python Version: **3.12**
 - App Port: **8000** (catat; harus sama dengan `APP_PORT` di `.env`)
 - Site User: `simpan-surat` (otomatis), simpan password SSH-nya.
 
-Direktori aplikasi: `/home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id`.
+Direktori aplikasi: `/home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id`.
 
 ## 3. Unggah Kode Aplikasi
 
@@ -45,8 +45,8 @@ Contoh dengan Git:
 
 ```bash
 ssh simpan-surat@IP_SERVER
-cd /home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id
-git clone <URL-REPOSITORI-ANDA> .
+cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+git clone https://github.com/afram-rumau/simpan-surat-digital.git .
 # atau ekstrak arsip proyek ke folder ini
 ```
 
@@ -55,7 +55,7 @@ Pastikan folder `static/css/app.css`, `deploy/`, `manage.py` ada di direktori te
 ## 4. Konfigurasi `.env`
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
 cp deploy/cloudpanel/.env.example .env
 chmod 600 .env
 nano .env
@@ -65,9 +65,10 @@ Isi minimal yang wajib disesuaikan:
 
 | Variabel | Contoh |
 |---|---|
+| `DJANGO_SETTINGS_MODULE` | `config.settings.prod` |
 | `DJANGO_SECRET_KEY` | hasil `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
-| `DJANGO_ALLOWED_HOSTS` | `arsip.stkip-hermon.ac.id` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://arsip.stkip-hermon.ac.id` |
+| `DJANGO_ALLOWED_HOSTS` | `arsip.stkiphermontimika.ac.id` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://arsip.stkiphermontimika.ac.id` |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | sesuai langkah 1 |
 | `APP_PORT` | `8000` |
 | `PRIVATE_STORAGE_ROOT` | `/home/simpan-surat/data/simpan-surat/private` |
@@ -80,7 +81,7 @@ Folder penyimpanan privat sengaja **di luar** `htdocs` agar lampiran tidak bisa 
 ## 5. Jalankan Skrip Instalasi
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
 bash deploy/cloudpanel/install.sh
 ```
 
@@ -90,7 +91,7 @@ membuat folder penyimpanan, menjalankan `migrate`, `collectstatic`, `createcache
 Buat akun Administrator pertama (bila belum diisi `ADMIN_*` di `.env`):
 
 ```bash
-./venv/bin/python manage.py buat_admin --username admin --email admin@stkip-hermon.ac.id --password 'SandiKuatAnda123' --nama "Administrator"
+DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin --username admin --email admin@stkiphermontimika.ac.id --password 'SandiKuatAnda123' --nama "Administrator"
 ```
 
 Alternatif: isi `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAMA` di `.env`, lalu jalankan `install.sh` lagi.
@@ -100,8 +101,8 @@ Alternatif: isi `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAMA` 
 Sebagai root/sudo:
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id
-sudo bash deploy/cloudpanel/setup-systemd.sh simpan-surat arsip.stkip-hermon.ac.id 8000
+cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
+sudo bash deploy/cloudpanel/setup-systemd.sh simpan-surat arsip.stkiphermontimika.ac.id 8000
 ```
 
 Perintah ini menyalin `simpan-surat.service` (Gunicorn di `127.0.0.1:8000`) dan
@@ -128,7 +129,7 @@ Ini diperlukan karena unggahan dikirim per potongan ±4 MB.
 ## 8. SSL (HTTPS)
 
 CloudPanel → Sites → situs → **SSL/TLS → Actions → New Let's Encrypt Certificate**.
-Pastikan `https://arsip.stkip-hermon.ac.id/healthz/` mengembalikan `{"status": "ok", "db": "ok", ...}`.
+Pastikan `https://arsip.stkiphermontimika.ac.id/healthz/` mengembalikan `{"status": "ok", "db": "ok", ...}`.
 
 ## 9. Login dengan Google (Google OAuth 2.0)
 
@@ -139,7 +140,7 @@ Pastikan `https://arsip.stkip-hermon.ac.id/healthz/` mengembalikan `{"status": "
 3. **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
    - Application type: **Web application**
    - Name: `Simpan Surat Digital`
-   - **Authorized redirect URIs**: `https://arsip.stkip-hermon.ac.id/auth/google/callback/`
+   - **Authorized redirect URIs**: `https://arsip.stkiphermontimika.ac.id/auth/google/callback/`
 4. Salin **Client ID** dan **Client secret** ke `.env`:
 
 ```bash
@@ -196,21 +197,21 @@ nano deploy/cloudpanel/backup.env   # BACKUP_DIR, BACKUP_KEEP=4, BACKUP_GPG_RECI
 4. Tambahkan cron site user (crontab -e) — setiap Minggu 02:00 waktu server:
 
 ```cron
-0 2 * * 0 cd /home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/simpan-surat/logs/backup.log 2>&1
+0 2 * * 0 cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/simpan-surat/logs/backup.log 2>&1
 ```
 
 5. Uji pemulihan secara berkala: lihat `docs/OPERATIONS.md`.
 
 ## 12. Pemantauan
 
-- Health check: `GET https://arsip.stkip-hermon.ac.id/healthz/` → HTTP 200 `{"status":"ok","db":"ok","waktu":...}`.
+- Health check: `GET https://arsip.stkiphermontimika.ac.id/healthz/` → HTTP 200 `{"status":"ok","db":"ok","waktu":...}`.
 - Log aplikasi: `journalctl -u simpan-surat -u simpan-surat-worker -f`.
 - Halaman **Pengaturan & Branding** menampilkan kapasitas disk, status pemindai, dan jumlah lampiran karantina.
 
 ## 13. Pembaruan (Upgrade)
 
 ```bash
-cd /home/simpan-surat/htdocs/arsip.stkip-hermon.ac.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermontimika.ac.id
 git pull            # atau unggah kode baru
 bash deploy/cloudpanel/install.sh     # pip install, migrate, collectstatic
 sudo systemctl restart simpan-surat simpan-surat-worker

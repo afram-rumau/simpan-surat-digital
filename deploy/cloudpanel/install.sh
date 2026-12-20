@@ -34,6 +34,12 @@ set -a
 . ./.env
 set +a
 
+# Semua perintah manage.py (migrate, collectstatic, check, createcachetable, buat_admin)
+# WAJIB memakai settings produksi agar manifest staticfiles (WhiteNoise) ikut terbentuk
+# dan validasi produksi (SECRET_KEY, ALLOWED_HOSTS, SCAN_BACKEND) benar-benar dijalankan.
+export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.prod}"
+echo "==> [2/6] Konfigurasi .env (settings: $DJANGO_SETTINGS_MODULE)"
+
 mkdir -p "${PRIVATE_STORAGE_ROOT:-$APP_DIR/storage/private}" "${BRANDING_STORAGE_ROOT:-$APP_DIR/storage/branding}" storage/private storage/branding
 
 echo "==> [3/6] Migrasi database"
@@ -51,7 +57,7 @@ if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PA
   ./venv/bin/python manage.py buat_admin
 else
   echo "   ADMIN_* tidak diisi di .env. Buat manual dengan:"
-  echo "   ./venv/bin/python manage.py buat_admin --username admin --email admin@domain --password 'SandiKuat123'"
+  echo "   DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin --username admin --email admin@domain --password 'SandiKuat123'"
 fi
 
 cat <<'CATATAN'

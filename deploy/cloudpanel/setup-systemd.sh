@@ -14,7 +14,7 @@ APP_PORT="${3:-8000}"
 
 if [ -z "$SITE_USER" ] || [ -z "$DOMAIN" ]; then
   echo "Pemakaian: sudo bash setup-systemd.sh <site_user> <domain> [app_port]"
-  echo "Contoh:    sudo bash setup-systemd.sh simpan-surat arsip.stkip-hermon.ac.id 8000"
+  echo "Contoh:    sudo bash setup-systemd.sh simpan-surat arsip.stkiphermontimika.ac.id 8000"
   exit 1
 fi
 

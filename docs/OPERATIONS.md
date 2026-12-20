@@ -31,7 +31,7 @@ bash deploy/cloudpanel/restore.sh /mnt/backup-kampus/simpan-surat/simpan-surat-Y
 sudo systemctl stop simpan-surat simpan-surat-worker
 bash deploy/cloudpanel/restore.sh /path/backup/simpan-surat-YYYYMMDD-HHMMSS --ya
 sudo systemctl start simpan-surat simpan-surat-worker
-curl -s https://arsip.stkip-hermon.ac.id/healthz/
+curl -s https://arsip.stkiphermontimika.ac.id/healthz/
 ```
 
 ## 2. Pemantauan
