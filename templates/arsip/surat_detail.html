@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ surat.nomor_surat }} — Detail Surat{% endblock %}
+{% block judul %}Detail Surat{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div class="flex flex-wrap items-start justify-between gap-md">
+    <div class="min-w-0">
+      <a href="/surat/" class="mb-xs inline-flex items-center gap-xs font-headline text-label-lg text-primary hover:underline">
+        <i data-lucide="arrow-left" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Kembali ke Arsip Surat
+      </a>
+      <div class="flex flex-wrap items-center gap-md">
+        <h2 class="font-headline text-headline-lg text-primary">{{ surat.nomor_surat }} — {{ surat.perihal }}</h2>
+        {% include "partials/_badge_akses.html" with tingkat=surat.tingkat_akses %}
+      </div>
+    </div>
+    {% if boleh_ubah %}
+    <div class="flex items-center gap-sm" x-data="konfirmasiModal()" @keydown.escape.window="buka = false">
+      <a href="/surat/{{ surat.pk }}/ubah/" class="btn-secondary h-10">
+        <i data-lucide="pencil" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Edit
+      </a>
+      <button type="button" class="btn-danger-outline h-10"
+              @click="tampilkan('Hapus Surat', 'Surat akan dipindahkan ke Kotak Sampah dan disembunyikan dari daftar aktif. Anda dapat memulihkannya nanti dari Kotak Sampah.', 'form-hapus-{{ surat.pk }}', 'Hapus Surat')">
+        <i data-lucide="trash-2" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Hapus (Soft Delete)
+      </button>
+      <form id="form-hapus-{{ surat.pk }}" method="post" action="/surat/{{ surat.pk }}/hapus/" class="hidden">{% csrf_token %}</form>
+
+      <div x-show="buka" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 p-md" role="dialog" aria-modal="true" aria-labelledby="judul-modal-hapus">
+        <div class="w-full max-w-md rounded-md border border-outline bg-surface p-lg shadow-lift" @click.outside="buka = false">
+          <h3 id="judul-modal-hapus" class="font-headline text-headline-md text-on-surface" x-text="judul"></h3>
+          <p class="mt-sm text-body-sm text-on-surface-variant" x-text="pesan"></p>
+          <div class="mt-lg flex justify-end gap-sm">
+            <button type="button" class="btn-secondary btn-sm" @click="buka = false">Batal</button>
+            <button type="button" class="btn-primary btn-sm !bg-error-solid hover:!bg-on-error" @click="konfirmasi()" x-text="labelTombol"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 items-start gap-lg lg:grid-cols-12">
+    <!-- Panel Pratinjau -->
+    <section class="card overflow-hidden lg:col-span-7" x-data="{ aktif: '{% if lampiran_list %}{{ lampiran_list.0.pk }}{% endif %}' }">
+      <div class="flex flex-wrap items-center gap-xs border-b border-outline bg-surface-muted px-md py-3">
+        {% for l in lampiran_list %}
+        <button type="button" @click="aktif = '{{ l.pk }}'"
+                :class="aktif === '{{ l.pk }}' ? 'border-outline bg-surface text-primary font-semibold' : 'border-transparent text-on-surface-variant hover:bg-surface'"
+                class="rounded border px-md py-1.5 text-body-sm transition-colors">
+          {{ l.nama_asli }}
+        </button>
+        {% empty %}
+        <span class="text-body-sm text-on-surface-variant">Tidak ada lampiran digital.</span>
+        {% endfor %}
+      </div>
+
+      {% if lampiran_list %}
+      <div class="bg-surface-muted p-md sm:p-xl">
+        {% for l in lampiran_list %}
+        <div x-show="aktif === '{{ l.pk }}'" class="flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm rounded border border-outline bg-surface px-md py-2">
+            <span class="text-body-sm text-on-surface-variant tabular-nums">{{ l.ukuran|ukuran_berkas }} • {{ l.status_scan|label_status }}</span>
+            {% if l.boleh_diunduh %}
+            <a href="/lampiran/{{ l.pk }}/unduh/" class="btn-primary btn-xs">
+              <i data-lucide="download" class="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true"></i> Unduh Berkas
+            </a>
+            {% endif %}
+          </div>
+
+          {% if not l.boleh_diunduh %}
+          <div class="flex flex-col items-center gap-sm rounded border border-outline bg-surface p-xl text-center">
+            <span class="flex h-12 w-12 items-center justify-center rounded-full {% if l.status_scan == 'ditolak' %}bg-error text-on-error{% else %}bg-warning text-on-warning{% endif %}">
+              <i data-lucide="shield-alert" class="h-6 w-6 stroke-[1.5]" aria-hidden="true"></i>
+            </span>
+            {% if l.status_scan == 'ditolak' %}
+            <p class="font-headline text-headline-sm text-on-surface">Berkas ditolak</p>
+            <p class="text-body-sm text-on-surface-variant">{{ l.alasan_ditolak|default:"Berkas tidak lolos pemeriksaan keamanan." }}</p>
+            {% else %}
+            <p class="font-headline text-headline-sm text-on-surface">Berkas masih dalam karantina</p>
+            <p class="text-body-sm text-on-surface-variant">Berkas dapat dipratinjau dan diunduh setelah pemindaian antivirus selesai dengan hasil bersih.</p>
+            {% endif %}
+          </div>
+          {% elif l.ekstensi == 'pdf' %}
+          <iframe src="/lampiran/{{ l.pk }}/pratinjau/" class="h-[560px] w-full rounded border border-outline bg-white" title="Pratinjau {{ l.nama_asli }}"></iframe>
+          {% elif l.ekstensi in ekstensi_gambar %}
+          <div class="flex justify-center rounded border border-outline bg-surface p-md">
+            <img src="/lampiran/{{ l.pk }}/pratinjau/" alt="Pratinjau {{ l.nama_asli }}" class="max-h-[560px] max-w-full rounded object-contain">
+          </div>
+          {% else %}
+          <div class="flex flex-col items-center gap-sm rounded border border-outline bg-surface p-xl text-center">
+            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-primary-container text-primary">
+              <i data-lucide="file-archive" class="h-6 w-6 stroke-[1.5]" aria-hidden="true"></i>
+            </span>
+            <p class="font-headline text-headline-sm text-on-surface">Pratinjau tidak tersedia untuk tipe berkas ini</p>
+            <p class="text-body-sm text-on-surface-variant">Silakan unduh berkas untuk membukanya di perangkat Anda. Arsip ZIP/RAR tidak diekstrak oleh sistem.</p>
+            <a href="/lampiran/{{ l.pk }}/unduh/" class="btn-secondary btn-sm">Unduh Berkas</a>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Kolom Informasi -->
+    <div class="flex flex-col gap-lg lg:col-span-5">
+      <section class="card card-pad">
+        <h2 class="mb-md border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Metadata Surat</h2>
+        <dl class="grid grid-cols-2 gap-x-md gap-y-3 text-body-sm">
+          <div>
+            <dt class="text-on-surface-variant">Nomor Surat</dt>
+            <dd class="font-mono font-semibold text-primary tabular-nums">{{ surat.nomor_surat }}</dd>
+          </div>
+          <div>
+            <dt class="text-on-surface-variant">Kategori</dt>
+            <dd class="font-medium text-on-surface">{{ surat.kategori.nama }}</dd>
+          </div>
+          <div>
+            <dt class="text-on-surface-variant">Pengirim</dt>
+            <dd class="font-medium text-on-surface">{{ surat.pengirim }}</dd>
+          </div>
+          <div>
+            <dt class="text-on-surface-variant">Sumber</dt>
+            <dd class="font-medium text-on-surface">{{ surat.sumber|label_sumber }}</dd>
+          </div>
+          <div>
+            <dt class="text-on-surface-variant">Tanggal Surat</dt>
+            <dd class="text-on-surface tabular-nums">{{ surat.tanggal_surat|tgl }}</dd>
+          </div>
+          <div>
+            <dt class="text-on-surface-variant">Tanggal Diterima</dt>
+            <dd class="text-on-surface tabular-nums">{{ surat.tanggal_diterima|tgl }}</dd>
+          </div>
+          <div class="col-span-2">
+            <dt class="text-on-surface-variant">Lokasi Arsip Fisik</dt>
+            <dd class="font-medium text-on-surface">{{ surat.lokasi_fisik|default:"—" }}</dd>
+          </div>
+          {% if surat.deskripsi %}
+          <div class="col-span-2">
+            <dt class="text-on-surface-variant">Deskripsi / Catatan</dt>
+            <dd class="whitespace-pre-line text-on-surface">{{ surat.deskripsi }}</dd>
+          </div>
+          {% endif %}
+        </dl>
+      </section>
+
+      <section class="card card-pad">
+        <h2 class="mb-md border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Informasi Audit</h2>
+        <dl class="flex flex-col gap-y-2 text-body-sm">
+          <div class="flex justify-between gap-md">
+            <dt class="text-on-surface-variant">Dicatat Oleh</dt>
+            <dd class="text-right font-medium text-on-surface">{{ surat.created_by.nama_tampil }} ({{ surat.created_by.peran_label }})</dd>
+          </div>
+          <div class="flex justify-between gap-md">
+            <dt class="text-on-surface-variant">Waktu Buat</dt>
+            <dd class="font-mono text-mono-sm text-on-surface tabular-nums">{{ surat.created_at|tgl_waktu }}</dd>
+          </div>
+          <div class="flex justify-between gap-md">
+            <dt class="text-on-surface-variant">Terakhir Diubah</dt>
+            <dd class="font-mono text-mono-sm text-on-surface tabular-nums">{{ surat.updated_at|tgl_waktu }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card card-pad">
+        <h2 class="mb-md border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Daftar Lampiran</h2>
+        <div class="flex flex-col gap-sm">
+          {% for l in lampiran_list %}
+          <div class="flex items-center justify-between gap-sm rounded border border-outline p-sm">
+            <div class="flex min-w-0 items-center gap-sm">
+              <i data-lucide="{% if l.ekstensi == 'zip' or l.ekstensi == 'rar' %}file-archive{% else %}file-text{% endif %}" class="h-4 w-4 shrink-0 stroke-[1.5] text-primary" aria-hidden="true"></i>
+              <div class="min-w-0">
+                <p class="truncate text-body-sm font-medium text-on-surface" title="{{ l.nama_asli }}">{{ l.nama_asli }}</p>
+                <p class="text-label-sm text-on-surface-variant tabular-nums">{{ l.ukuran|ukuran_berkas }}</p>
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-xs">
+              {% if l.status_scan == 'bersih' %}
+              <span class="badge-sukses">Bersih</span>
+              <a href="/lampiran/{{ l.pk }}/unduh/" class="rounded border border-outline px-sm py-1 text-label-sm font-semibold text-primary hover:bg-surface-hover">Unduh</a>
+              {% elif l.status_scan == 'ditolak' %}
+              <span class="badge-error" title="{{ l.alasan_ditolak }}">Ditolak</span>
+              {% else %}
+              <span class="badge-warning">{{ l.status_scan|label_status }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-body-sm text-on-surface-variant">Belum ada lampiran untuk surat ini.</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

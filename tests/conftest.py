@@ -97,3 +97,51 @@ def login_sebagai(client):
         return client
 
     return _login
+
+
+@pytest.fixture
+def buat_lampiran(db, tmp_path, settings):
+    """Buat Lampiran dengan berkas fisik nyata di folder privat sementara."""
+    import hashlib
+    import os
+    import uuid
+
+    from django.utils import timezone
+
+    from apps.arsip.models import Lampiran, StatusScan
+    from apps.core.storage import private_storage
+
+    settings.PRIVATE_STORAGE_ROOT = tmp_path / "private"
+
+    def _buat(
+        surat,
+        nama_asli="Berkas.pdf",
+        isi=b"%PDF-1.4 isi berkas uji",
+        ekstensi="pdf",
+        status=StatusScan.BERSIH,
+        diunggah_oleh=None,
+        mime_type=None,
+        alasan="",
+    ):
+        user = diunggah_oleh or surat.created_by
+        nama_simpan = f"lampiran/{uuid.uuid4().hex}.{ekstensi}"
+        path = private_storage.path(nama_simpan)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as berkas:
+            berkas.write(isi)
+        mime_default = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "zip": "application/zip", "rar": "application/vnd.rar"}.get(ekstensi, "application/octet-stream")
+        return Lampiran.objects.create(
+            surat=surat,
+            nama_asli=nama_asli,
+            file=nama_simpan,
+            ukuran=len(isi),
+            ekstensi=ekstensi,
+            mime_type=mime_type or mime_default,
+            sha256=hashlib.sha256(isi).hexdigest(),
+            status_scan=status,
+            alasan_ditolak=alasan,
+            scan_selesai_at=timezone.now() if status == StatusScan.BERSIH else None,
+            diunggah_oleh=user,
+        )
+
+    return _buat

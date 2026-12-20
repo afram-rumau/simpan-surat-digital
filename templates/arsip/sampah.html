@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Kotak Sampah{% endblock %}
+{% block judul %}Kotak Sampah{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div class="flex flex-wrap items-end justify-between gap-md">
+    <div>
+      <h2 class="font-headline text-headline-lg text-primary">Kotak Sampah / Arsip Terhapus</h2>
+      <p class="max-w-3xl text-body-sm text-on-surface-variant">Arsip di bawah ini disembunyikan dari daftar aktif (soft delete). Penghapusan permanen hanya dilakukan sesuai kebijakan retensi dokumen resmi STKIP Hermon Timika.</p>
+    </div>
+    <form method="get" action="/sampah/">
+      <label class="flex items-center gap-sm text-body-sm text-on-surface-variant">
+        Baris per halaman
+        <select name="per" class="input input-sm w-20" onchange="this.form.submit()">
+          <option value="10" {% if per == "10" %}selected{% endif %}>10</option>
+          <option value="25" {% if per == "25" %}selected{% endif %}>25</option>
+          <option value="50" {% if per == "50" %}selected{% endif %}>50</option>
+        </select>
+      </label>
+    </form>
+  </div>
+
+  <section class="card overflow-hidden">
+    {% if page_obj %}
+    <div class="overflow-x-auto">
+      <table class="table-arsip">
+        <thead>
+          <tr>
+            <th scope="col">Nomor Surat</th>
+            <th scope="col">Perihal</th>
+            <th scope="col">Tingkat Akses</th>
+            <th scope="col">Dihapus Oleh</th>
+            <th scope="col">Waktu Hapus</th>
+            <th scope="col" class="text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for surat in page_obj %}
+          <tr>
+            <td class="font-mono text-mono-sm font-semibold text-primary tabular-nums">{{ surat.nomor_surat }}</td>
+            <td class="font-medium">{{ surat.perihal }}</td>
+            <td>{% include "partials/_badge_akses.html" with tingkat=surat.tingkat_akses %}</td>
+            <td class="text-on-surface-variant">{{ surat.deleted_by.nama_tampil|default:"—" }}</td>
+            <td class="whitespace-nowrap font-mono text-mono-sm text-on-surface-variant tabular-nums">{{ surat.deleted_at|tgl_waktu }}</td>
+            <td class="text-right">
+              <form method="post" action="/sampah/{{ surat.pk }}/pulihkan/" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary btn-xs">
+                  <i data-lucide="rotate-ccw" class="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true"></i> Pulihkan
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-md border-t border-outline px-md py-md">
+      <p class="text-body-sm text-on-surface-variant tabular-nums">Menampilkan {{ mulai }}–{{ akhir }} dari {{ total|angka }} surat</p>
+      {% include "partials/_pagination.html" %}
+    </div>
+    {% else %}
+    {% include "partials/_empty_state.html" with judul="Kotak sampah kosong." pesan="Surat yang dihapus akan muncul di sini dan dapat dipulihkan kapan saja." ikon="trash-2" %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
