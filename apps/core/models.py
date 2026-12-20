@@ -89,3 +89,24 @@ class Pengaturan(models.Model):
             and settings.GOOGLE_CLIENT_ID
             and settings.GOOGLE_CLIENT_SECRET
         )
+
+    def _url_logo(self, jenis: str, berkas) -> str | None:
+        if not berkas or not getattr(berkas, "name", ""):
+            return None
+        try:
+            if not berkas.storage.exists(berkas.name):
+                return None
+            from django.urls import reverse
+
+            versi = int(self.updated_at.timestamp()) if self.updated_at else 0
+            return f"{reverse('branding_logo', args=[jenis])}?v={versi}"
+        except Exception:
+            return None
+
+    @property
+    def logo_vertikal_url(self) -> str | None:
+        return self._url_logo("vertikal", self.logo_vertikal)
+
+    @property
+    def logo_horizontal_url(self) -> str | None:
+        return self._url_logo("horizontal", self.logo_horizontal)

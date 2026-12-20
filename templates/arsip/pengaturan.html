@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Pengaturan &amp; Branding{% endblock %}
+{% block judul %}Pengaturan &amp; Branding{% endblock %}
+{% block konten %}
+<div class="mx-auto flex max-w-4xl flex-col gap-lg">
+  <h2 class="font-headline text-headline-lg text-primary">Pengaturan &amp; Branding</h2>
+
+  <!-- Branding & Identitas -->
+  <section class="card card-pad flex flex-col gap-lg">
+    <h3 class="border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Branding &amp; Identitas</h3>
+    <form method="post" enctype="multipart/form-data" novalidate class="flex flex-col gap-lg">
+      {% csrf_token %}
+      <input type="hidden" name="bagian" value="branding">
+      {% if branding_form.non_field_errors %}
+      <div role="alert" class="rounded border border-error-solid/40 bg-error px-md py-sm text-body-sm text-on-error">
+        {% for galat in branding_form.non_field_errors %}<p>{{ galat }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <label class="flex flex-col gap-xs">
+        <span class="label-field">Nama Aplikasi</span>
+        {{ branding_form.nama_aplikasi }}
+        {{ branding_form.nama_aplikasi.errors }}
+      </label>
+
+      <div class="grid grid-cols-1 gap-lg md:grid-cols-2">
+        <div class="flex flex-col items-center gap-sm rounded-md border border-dashed border-outline-strong bg-surface-hover p-lg text-center">
+          <span class="text-label-md font-semibold text-on-surface">Logo Vertikal (Halaman Login)</span>
+          <div class="flex h-36 w-44 items-center justify-center rounded border border-outline bg-surface p-sm">
+            {% if pengaturan.logo_vertikal_url %}
+            <img src="{{ pengaturan.logo_vertikal_url }}" alt="Pratinjau logo vertikal" class="max-h-full max-w-full object-contain">
+            {% else %}
+            <img src="{% static 'img/branding/logo-vertikal.png' %}" alt="Logo vertikal bawaan" class="max-h-full max-w-full object-contain">
+            {% endif %}
+          </div>
+          <label class="btn-secondary btn-sm cursor-pointer">
+            Ganti Logo Vertikal
+            <input type="file" name="logo_vertikal" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only">
+          </label>
+          <span class="text-label-sm text-on-surface-variant">PNG/JPG/WebP, maks. 2 MB</span>
+          {{ branding_form.logo_vertikal.errors }}
+        </div>
+
+        <div class="flex flex-col items-center gap-sm rounded-md border border-dashed border-outline-strong bg-surface-hover p-lg text-center">
+          <span class="text-label-md font-semibold text-on-surface">Logo Horizontal (Header &amp; Sidebar)</span>
+          <div class="flex h-36 w-60 items-center justify-center rounded border border-outline border-b-[3px] border-b-accent bg-surface p-sm">
+            {% if pengaturan.logo_horizontal_url %}
+            <img src="{{ pengaturan.logo_horizontal_url }}" alt="Pratinjau logo horizontal" class="max-h-full max-w-full object-contain">
+            {% else %}
+            <img src="{% static 'img/branding/logo-horizontal.png' %}" alt="Logo horizontal bawaan" class="max-h-full max-w-full object-contain">
+            {% endif %}
+          </div>
+          <label class="btn-secondary btn-sm cursor-pointer">
+            Ganti Logo Horizontal
+            <input type="file" name="logo_horizontal" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only">
+          </label>
+          <span class="text-label-sm text-on-surface-variant">PNG/JPG/WebP, maks. 2 MB</span>
+          {{ branding_form.logo_horizontal.errors }}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-md sm:grid-cols-3">
+        {% with warna=branding_form.warna_primary.value|default:"#0E2841" %}
+        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: '{{ warna }}' }">
+          <span class="text-label-sm text-on-surface-variant">Primary Navy</span>
+          <div class="flex items-center gap-sm">
+            <input type="color" :value="warna" @input="warna = $event.target.value" class="h-8 w-8 shrink-0 cursor-pointer rounded border border-outline bg-transparent p-0" aria-label="Pilih warna Primary Navy">
+            <input type="text" name="warna_primary" x-model="warna" value="{{ warna }}" maxlength="7" class="input input-sm font-mono" aria-label="Kode hex Primary Navy">
+          </div>
+          {{ branding_form.warna_primary.errors }}
+        </div>
+        {% endwith %}
+        {% with warna=branding_form.warna_accent.value|default:"#FFD100" %}
+        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: '{{ warna }}' }">
+          <span class="text-label-sm text-on-surface-variant">Hermon Gold</span>
+          <div class="flex items-center gap-sm">
+            <input type="color" :value="warna" @input="warna = $event.target.value" class="h-8 w-8 shrink-0 cursor-pointer rounded border border-outline bg-transparent p-0" aria-label="Pilih warna Hermon Gold">
+            <input type="text" name="warna_accent" x-model="warna" value="{{ warna }}" maxlength="7" class="input input-sm font-mono" aria-label="Kode hex Hermon Gold">
+          </div>
+          {{ branding_form.warna_accent.errors }}
+        </div>
+        {% endwith %}
+        {% with warna=branding_form.warna_surface.value|default:"#FFFFFF" %}
+        <div class="flex flex-col gap-xs rounded border border-outline p-md" x-data="{ warna: '{{ warna }}' }">
+          <span class="text-label-sm text-on-surface-variant">Surface White</span>
+          <div class="flex items-center gap-sm">
+            <input type="color" :value="warna" @input="warna = $event.target.value" class="h-8 w-8 shrink-0 cursor-pointer rounded border border-outline-strong bg-transparent p-0" aria-label="Pilih warna Surface White">
+            <input type="text" name="warna_surface" x-model="warna" value="{{ warna }}" maxlength="7" class="input input-sm font-mono" aria-label="Kode hex Surface White">
+          </div>
+          {{ branding_form.warna_surface.errors }}
+        </div>
+        {% endwith %}
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit" class="btn-primary">Simpan Branding</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Masuk dengan Google -->
+  <section class="card card-pad flex flex-col gap-md">
+    <h3 class="border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Masuk dengan Google</h3>
+    <form method="post" novalidate class="flex flex-col gap-md">
+      {% csrf_token %}
+      <input type="hidden" name="bagian" value="google">
+      {% if google_form.non_field_errors %}
+      <div role="alert" class="rounded border border-error-solid/40 bg-error px-md py-sm text-body-sm text-on-error">
+        {% for galat in google_form.non_field_errors %}<p>{{ galat }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      <label class="flex items-start gap-sm rounded-md border border-outline bg-surface-muted p-md">
+        {{ google_form.google_login_aktif }}
+        <span class="flex flex-col gap-xs">
+          <span class="text-label-lg font-headline text-on-surface">Aktifkan tombol "Masuk dengan Google" di halaman login</span>
+          <span class="text-body-sm text-on-surface-variant">Hanya akun aktif yang sudah terdaftar oleh Administrator yang dapat masuk lewat Google (tanpa pendaftaran otomatis). Peran mengikuti akun aplikasi.</span>
+        </span>
+      </label>
+      <div class="rounded-md border border-outline bg-surface-muted p-md text-body-sm">
+        <p class="font-medium text-on-surface">Status kredensial: {% if google_terkonfigurasi %}<span class="text-on-success">Terkonfigurasi</span>{% else %}<span class="text-on-error">Belum diatur di .env</span>{% endif %}</p>
+        <p class="mt-xs text-on-surface-variant">Isi <code class="font-mono text-primary">GOOGLE_CLIENT_ID</code> dan <code class="font-mono text-primary">GOOGLE_CLIENT_SECRET</code> pada berkas <code class="font-mono text-primary">.env</code> server, lalu aktifkan opsi ini.</p>
+        <div class="mt-sm flex flex-wrap items-center gap-sm" x-data="{ tersalin: false }">
+          <span class="text-on-surface-variant">Redirect URI (daftarkan di Google Cloud Console):</span>
+          <code class="break-all rounded bg-surface px-sm py-xs font-mono text-mono-sm text-primary">{{ google_redirect_uri }}</code>
+          <button type="button" class="btn-secondary btn-xs"
+                  @click="navigator.clipboard && navigator.clipboard.writeText('{{ google_redirect_uri|escapejs }}').then(() => { tersalin = true; setTimeout(() => tersalin = false, 2000); })"
+                  x-text="tersalin ? 'Tersalin' : 'Salin'">Salin</button>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="btn-primary">Simpan Pengaturan Google</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Kesehatan Sistem & Penyimpanan -->
+  <section class="card card-pad flex flex-col gap-md">
+    <h3 class="border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Kesehatan Sistem &amp; Penyimpanan</h3>
+
+    <div>
+      <div class="mb-xs flex flex-wrap justify-between gap-sm text-body-sm">
+        <span class="font-medium text-on-surface">Kapasitas HDD Penyimpanan Arsip (Termasuk Karantina)</span>
+        <span class="font-semibold tabular-nums text-primary">{{ disk.terpakai|ukuran_berkas }} / {{ disk.total|ukuran_berkas }} ({{ disk.persen|persen }})</span>
+      </div>
+      <div class="h-3 w-full overflow-hidden rounded-full bg-surface-muted">
+        <div class="h-full rounded-full border-r-4 border-accent bg-primary" style="width: {{ disk.persen|persen_lebar }};"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-md sm:grid-cols-2">
+      <div class="flex items-start gap-md rounded-md border border-outline bg-surface-muted p-md">
+        <i data-lucide="shield-check" class="mt-0.5 h-5 w-5 shrink-0 stroke-[1.5] {% if pemindai.tersedia %}text-on-success{% else %}text-on-error{% endif %}" aria-hidden="true"></i>
+        <div class="flex flex-col gap-xs">
+          <p class="font-headline text-label-lg text-on-surface">Status Pemindai Antivirus</p>
+          <p class="text-body-sm text-on-surface-variant">Backend: <span class="font-mono text-primary">{{ pemindai.backend }}</span> • Mode: {{ pemindai.mode }} • {% if pemindai.tersedia %}<span class="font-semibold text-on-success">Tersedia</span>{% else %}<span class="font-semibold text-on-error">Tidak tersedia</span>{% endif %}</p>
+          <p class="text-body-sm text-on-surface-variant">{{ pemindai.pesan }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-md rounded-md border border-outline bg-surface-muted p-md">
+        <i data-lucide="clock" class="mt-0.5 h-5 w-5 shrink-0 stroke-[1.5] text-primary" aria-hidden="true"></i>
+        <div class="flex flex-col gap-xs">
+          <p class="font-headline text-label-lg text-on-surface">Karantina Lampiran</p>
+          <p class="text-body-sm text-on-surface-variant"><span class="font-semibold text-primary tabular-nums">{{ jumlah_karantina }}</span> lampiran tersimpan menunggu pemindaian</p>
+          <p class="text-body-sm text-on-surface-variant"><span class="font-semibold text-primary tabular-nums">{{ jumlah_unggahan_karantina }}</span> unggahan sementara dalam karantina</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-start gap-md rounded-md border border-outline bg-surface-muted p-md">
+      <i data-lucide="shield-check" class="mt-0.5 h-5 w-5 shrink-0 stroke-[1.5] text-on-success" aria-hidden="true"></i>
+      <div class="flex flex-col gap-xs">
+        <p class="font-headline text-label-lg text-on-surface">Jadwal Pencadangan Mingguan (Read-Only)</p>
+        <p class="text-body-sm text-on-surface-variant">Berjalan otomatis setiap hari Minggu dini hari WIT. Sistem menyimpan 4 salinan cadangan mingguan terenkripsi di penyimpanan off-site kampus. Lihat panduan operasional untuk detail backup &amp; pemulihan.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

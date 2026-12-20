@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.arsip.views import dashboard, kategori, log, sampah, surat, unggahan
+from apps.arsip.views import dashboard, kategori, log, pengaturan, sampah, surat, unggahan
 from apps.arsip.views.beranda import beranda
 
 app_name = "arsip"
@@ -28,4 +28,5 @@ urlpatterns = [
     path("kategori/<int:pk>/ubah/", kategori.kategori_ubah, name="kategori_ubah"),
     path("kategori/<int:pk>/hapus/", kategori.kategori_hapus, name="kategori_hapus"),
     path("log/", log.log, name="log"),
+    path("pengaturan/", pengaturan.pengaturan, name="pengaturan"),
 ]

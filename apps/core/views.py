@@ -1,7 +1,40 @@
 from django.db import connection
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+
+from apps.core.models import Pengaturan
+
+_TIPE_LOGO = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "gif": "image/gif",
+}
+
+
+def branding_logo(request, jenis):
+    """Menyajikan logo branding yang diunggah Administrator (publik, cache singkat)."""
+    pengaturan = Pengaturan.load()
+    berkas = {
+        "vertikal": pengaturan.logo_vertikal,
+        "horizontal": pengaturan.logo_horizontal,
+    }.get(jenis)
+    if not berkas or not getattr(berkas, "name", ""):
+        raise Http404("Logo belum diunggah.")
+    try:
+        ada = berkas.storage.exists(berkas.name)
+    except Exception:
+        ada = False
+    if not ada:
+        raise Http404("Berkas logo tidak ditemukan.")
+    ekstensi = berkas.name.rsplit(".", 1)[-1].lower() if "." in berkas.name else "png"
+    respons = FileResponse(
+        berkas.open("rb"), content_type=_TIPE_LOGO.get(ekstensi, "application/octet-stream")
+    )
+    respons["Cache-Control"] = "public, max-age=300"
+    return respons
 
 
 def galat_403(request, exception=None):

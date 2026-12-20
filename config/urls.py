@@ -1,9 +1,10 @@
 from django.urls import include, path
 
-from apps.core.views import healthz
+from apps.core.views import branding_logo, healthz
 
 urlpatterns = [
     path("healthz/", healthz, name="healthz"),
+    path("branding/<str:jenis>/", branding_logo, name="branding_logo"),
     path("", include("apps.accounts.urls")),
     path("", include("apps.arsip.urls")),
 ]

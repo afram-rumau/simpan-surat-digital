@@ -5,7 +5,11 @@
 <section class="w-full max-w-[440px] rounded-lg border border-outline bg-surface p-2xl shadow-soft">
   <div class="mb-lg flex flex-col items-center text-center">
     <div class="mb-md">
+      {% if pengaturan.logo_vertikal_url %}
+      <img src="{{ pengaturan.logo_vertikal_url }}" alt="Logo Simpan Surat Digital" class="h-[76px] w-auto object-contain">
+      {% else %}
       <img src="{% static 'img/branding/logo-vertikal.png' %}" alt="Logo Simpan Surat Digital" class="h-[76px] w-auto object-contain">
+      {% endif %}
     </div>
     <h1 class="font-headline text-headline-lg font-bold uppercase tracking-wider text-primary">Simpan Surat</h1>
     <div class="my-xs flex w-full items-center justify-center gap-sm">

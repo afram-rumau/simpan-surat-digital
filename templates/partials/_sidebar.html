@@ -5,7 +5,11 @@
        aria-label="Sidebar navigasi">
   <div>
     <div class="flex items-center gap-sm border-b-[3px] border-accent bg-surface p-md">
+      {% if pengaturan.logo_horizontal_url %}
+      <img src="{{ pengaturan.logo_horizontal_url }}" alt="Logo {{ pengaturan.nama_aplikasi }}" class="h-9 w-9 shrink-0 object-contain">
+      {% else %}
       <img src="{% static 'img/branding/logo-horizontal.png' %}" alt="Logo Simpan Surat Digital" class="h-9 w-9 shrink-0 object-contain">
+      {% endif %}
       <div class="flex min-w-0 flex-col">
         <span class="font-headline text-label-md font-bold leading-tight text-primary">Simpan Surat Digital</span>
         <span class="my-0.5 h-0.5 w-full bg-accent"></span>
