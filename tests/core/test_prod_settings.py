@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+import json
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -62,6 +63,22 @@ def test_prod_menolak_scan_dev_noop():
     )
     assert hasil.returncode != 0
     assert "dev-noop" in hasil.stderr
+
+
+def test_prod_cookie_secure_bisa_dimatikan_untuk_akses_lan_http():
+    kode = (
+        "import json, config.settings.prod as s;"
+        "print(json.dumps([s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE]))"
+    )
+    hasil = subprocess.run(
+        [sys.executable, "-c", kode],
+        cwd=BASE_DIR,
+        env=env_prod(DJANGO_SECURE_COOKIES="0"),
+        capture_output=True,
+        text=True,
+    )
+    assert hasil.returncode == 0, hasil.stderr
+    assert json.loads(hasil.stdout.strip().splitlines()[-1]) == [False, False]
 
 
 def test_prod_menolak_secret_default():

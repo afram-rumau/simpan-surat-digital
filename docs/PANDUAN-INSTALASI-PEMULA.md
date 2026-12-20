@@ -473,6 +473,68 @@ Hasil: `{"status": "ok", "db": "ok", ...}`. Buka `https://arsip.stkiphermon.web.
 - Vhost Nginx CloudPanel (termasuk `client_max_body_size 20m;`) tidak dipakai tunnel; tidak
   perlu diubah kecuali nanti beralih ke IP publik/Lampiran C.
 
+### 10f. Akses tambahan lewat IP lokal `http://192.168.1.100` (opsional)
+
+Agar aplikasi juga bisa dibuka dari komputer lain di jaringan LAN memakai IP privat server
+(tanpa Cloudflare), atur 3 hal berikut. **Hanya untuk jaringan internal** — HTTP polos tidak
+terenkripsi; untuk akses internet tetap gunakan `https://arsip.stkiphermon.web.id`.
+
+1. **Edit `.env`** (sesi SITE USER 🟦):
+   ```bash
+   cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
+   nano .env
+   ```
+   Ubah/tambah:
+   ```dotenv
+   DJANGO_ALLOWED_HOSTS=arsip.stkiphermon.web.id,192.168.1.100
+   DJANGO_CSRF_TRUSTED_ORIGINS=https://arsip.stkiphermon.web.id,http://192.168.1.100
+   DJANGO_SECURE_COOKIES=0
+   ```
+   > `DJANGO_SECURE_COOKIES=0` memungkinkan cookie login dikirim lewat HTTP LAN. Kode aplikasi
+   > versi terbaru mendukung variabel ini (default tetap `1`/aman untuk HTTPS). Setelah
+   > `git pull`, pastikan `config/settings/prod.py` sudah memuat baris tersebut.
+
+2. **Tambahkan IP ke vhost Nginx CloudPanel** (UI):
+   CloudPanel → **Sites → arsip.stkiphermon.web.id → Vhost** → pada blok `server { ... }`
+   yang `listen 80;`, ubah baris `server_name` menjadi:
+   ```nginx
+   server_name arsip.stkiphermon.web.id 192.168.1.100;
+   client_max_body_size 20m;
+   ```
+   Klik **Save**.
+   (Jika nanti vhost tertimpa/SSL aktif, buat berkas terpisah — opsional, sebagai root:
+   ```bash
+   sudo nano /etc/nginx/sites-enabled/ip-lan.conf
+   ```
+   ```nginx
+   server {
+       listen 80;
+       server_name 192.168.1.100;
+       client_max_body_size 20m;
+       location / {
+           proxy_pass http://127.0.0.1:8000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+   lalu `sudo nginx -t && sudo systemctl reload nginx`.)
+
+3. **Restart aplikasi** (sesi ROOT 🟥):
+   ```bash
+   systemctl restart simpan-surat simpan-surat-worker
+   ```
+   Pastikan firewall LAN mengizinkan port 80 (CloudPanel → Security/UFW). Uji dari komputer
+   lain di jaringan yang sama:
+
+   ```powershell
+   curl.exe -s http://192.168.1.100/healthz/
+   ```
+   Lalu buka `http://192.168.1.100` di browser dan login. (Jangan akses `:8000` langsung —
+   Gunicorn hanya mendengar di `127.0.0.1`, jadi lewat Nginx port 80.)
+
 ---
 
 ## 11. Pasang ClamAV (pemindai antivirus)
@@ -639,6 +701,8 @@ Lalu cek `/healthz/` dan login. Backup dulu sebelum update besar: `bash deploy/c
 | **Redirect URI mismatch** saat login Google | Daftarkan persis `https://arsip.stkiphermon.web.id/auth/google/callback/` di Google Cloud Console. |
 | Email/website lain mati setelah pindah NS | Record MX/TXT/A lama belum disalin ke Cloudflare (Tahap 1a–1b). Salin ulang dari catatan; MX/TXT = DNS only. |
 | Perubahan `.env` tidak berpengaruh | Restart layanan: `sudo systemctl restart simpan-surat simpan-surat-worker`. |
+| Akses `http://192.168.1.100` menampilkan halaman default Nginx / 404 | Nama IP belum ditambahkan ke `server_name` vhost port 80 (Tahap 10f). Atau pakai berkas terpisah `/etc/nginx/sites-enabled/ip-lan.conf` lalu `nginx -t && systemctl reload nginx`. |
+| `http://192.168.1.100` → 400 DisallowedHost / login gagal (CSRF/cookie) | Tambahkan `192.168.1.100` ke `DJANGO_ALLOWED_HOSTS` dan `http://192.168.1.100` ke `DJANGO_CSRF_TRUSTED_ORIGINS`, set `DJANGO_SECURE_COOKIES=0`, lalu restart layanan. |
 | CloudPanel Let's Encrypt gagal | Wajar — server lokal tanpa IP publik. Tidak perlu: gunakan Cloudflare Tunnel (Tahap 10). |
 
 **Diagnosis cepat (sesi ROOT 🟥):**
@@ -680,6 +744,7 @@ clamdscan --ping 1                                               # cek ClamAV
 | Hal | Nilai |
 |---|---|
 | URL aplikasi | `https://arsip.stkiphermon.web.id` |
+| Akses LAN (opsional) | `http://192.168.1.100` (butuh `DJANGO_SECURE_COOKIES=0`, lihat Tahap 10f) |
 | Health check | `https://arsip.stkiphermon.web.id/healthz/` |
 | Folder aplikasi | `/home/simpan-surat/htdocs/arsip.stkiphermon.web.id` |
 | Penyimpanan lampiran | `/home/simpan-surat/data/simpan-surat/private` |

@@ -19,8 +19,11 @@ if SCAN_BACKEND == "dev-noop":
 # CloudPanel Nginx menangani redirect HTTP->HTTPS dan terminasi TLS.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = False
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+# Akses HTTPS penuh secara default. Set DJANGO_SECURE_COOKIES=0 HANYA bila aplikasi
+# juga perlu diakses lewat HTTP polos di jaringan lokal (mis. http://192.168.1.100).
+_secure_cookies = env_bool("DJANGO_SECURE_COOKIES", True)
+SESSION_COOKIE_SECURE = _secure_cookies
+CSRF_COOKIE_SECURE = _secure_cookies
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
