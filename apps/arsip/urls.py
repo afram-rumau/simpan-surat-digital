@@ -1,12 +1,13 @@
 from django.urls import path
 
-from apps.arsip.views import sampah, surat, unggahan
+from apps.arsip.views import dashboard, sampah, surat, unggahan
 from apps.arsip.views.beranda import beranda
 
 app_name = "arsip"
 
 urlpatterns = [
     path("", beranda, name="beranda"),
+    path("dashboard/", dashboard.dashboard, name="dashboard"),
     path("surat/", surat.daftar, name="daftar"),
     path("surat/tambah/", surat.tambah, name="tambah"),
     path("surat/<int:pk>/", surat.detail, name="detail"),

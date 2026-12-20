@@ -103,6 +103,36 @@ def warna_akses(tingkat):
     return _WARNA_AKSES.get(tingkat, "badge-netral")
 
 
+_WARNA_JENIS = {
+    "LOGIN_SUKSES": "badge-sukses",
+    "LOGIN_GOOGLE": "badge-sukses",
+    "PULIHKAN_SURAT": "badge-sukses",
+    "TAMBAH_SURAT": "badge-sukses",
+    "TAMBAH_KATEGORI": "badge-sukses",
+    "TAMBAH_PENGGUNA": "badge-sukses",
+    "UBAH_BRANDING": "badge-sukses",
+    "LOGIN_GAGAL": "badge-error",
+    "TOLAK_BERKAS": "badge-error",
+    "SOFT_DELETE": "badge-error",
+    "HAPUS_LAMPIRAN": "badge-error",
+    "HAPUS_KATEGORI": "badge-error",
+    "RESET_SANDI": "badge-error",
+    "UNDUH_BERKAS": "badge-warning",
+    "UBAH_SURAT": "badge-warning",
+    "UBAH_KATEGORI": "badge-warning",
+    "UBAH_PENGGUNA": "badge-warning",
+    "UBAH_PENGATURAN": "badge-warning",
+    "LOGOUT": "badge-warning",
+    "UNGGAH_LAMPIRAN": "badge-info",
+    "BUKA_RAHASIA": "badge-info",
+}
+
+
+@register.filter
+def warna_jenis(jenis):
+    return _WARNA_JENIS.get(jenis, "badge-info")
+
+
 @register.filter
 def label_akses(kode):
     return konstanta.label_akses(kode)

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Dashboard Overview{% endblock %}
+{% block judul %}Dashboard Overview{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <!-- Filter Periode -->
+  <section class="card">
+    <form method="get" action="/dashboard/" class="flex flex-wrap items-center justify-between gap-md p-md">
+      <div class="flex flex-wrap items-end gap-md">
+        <span class="flex items-center gap-sm pb-2.5 text-on-surface-variant">
+          <i data-lucide="calendar-range" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+          <span class="text-label-md text-on-surface">Periode Laporan:</span>
+        </span>
+        <label class="flex flex-col gap-xs">
+          <span class="text-label-sm text-on-surface-variant">Dari</span>
+          <input type="date" name="dari" value="{{ dari|date:'Y-m-d' }}" aria-label="Tanggal mulai periode laporan" class="input input-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="text-label-sm text-on-surface-variant">Sampai</span>
+          <input type="date" name="sampai" value="{{ sampai|date:'Y-m-d' }}" aria-label="Tanggal akhir periode laporan" class="input input-sm">
+        </label>
+        <span class="hidden pb-2.5 text-body-sm text-on-surface-variant tabular-nums sm:inline">{{ dari|tgl }} — {{ sampai|tgl }}</span>
+      </div>
+      <div class="flex items-center gap-sm">
+        <a href="/dashboard/" class="btn-ghost btn-sm">Reset</a>
+        <button type="submit" class="btn-secondary btn-sm">Terapkan Filter</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- KPI -->
+  <section class="grid grid-cols-1 items-stretch gap-lg sm:grid-cols-2 lg:grid-cols-4">
+    <article class="card card-pad flex flex-col justify-between gap-md transition-shadow hover:shadow-lift">
+      <div class="flex items-center justify-between">
+        <span class="text-label-md text-on-surface-variant">Total Surat</span>
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-primary-container text-primary"><i data-lucide="archive" class="h-5 w-5 stroke-[1.5]" aria-hidden="true"></i></span>
+      </div>
+      <div>
+        <p class="font-headline text-display-md tabular-nums text-primary">{{ stats.total|angka }}</p>
+        <p class="mt-xs text-body-sm text-on-surface-variant">Periode {{ dari|tgl }} – {{ sampai|tgl }}</p>
+      </div>
+    </article>
+
+    {% for s in stats.sumber %}
+    <article class="card card-pad flex flex-col justify-between gap-md transition-shadow hover:shadow-lift">
+      <div class="flex items-center justify-between">
+        <span class="text-label-md text-on-surface-variant">Sumber {{ s.label }}</span>
+        {% if s.kode == 'email' %}
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-info text-on-info"><i data-lucide="mail" class="h-5 w-5 stroke-[1.5]" aria-hidden="true"></i></span>
+        {% elif s.kode == 'whatsapp' %}
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-success text-on-success"><i data-lucide="message-circle" class="h-5 w-5 stroke-[1.5]" aria-hidden="true"></i></span>
+        {% else %}
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-accent-container text-on-accent-container"><i data-lucide="scan-line" class="h-5 w-5 stroke-[1.5]" aria-hidden="true"></i></span>
+        {% endif %}
+      </div>
+      <div>
+        <p class="font-headline text-display-md tabular-nums text-primary">{{ s.jumlah|angka }}</p>
+        <p class="mt-xs text-body-sm text-on-surface-variant tabular-nums">{{ s.persen|persen }} dari total arsip</p>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <!-- Grafik -->
+  <section class="grid grid-cols-1 items-stretch gap-lg lg:grid-cols-5">
+    <article class="card card-pad flex flex-col justify-between lg:col-span-3">
+      <header class="mb-lg flex flex-wrap items-center justify-between gap-sm">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface">Tren Arsip Bulanan</h2>
+          <p class="text-body-sm text-on-surface-variant">Volume surat masuk per bulan (maks. 12 bulan terakhir periode)</p>
+        </div>
+        <div class="flex items-center gap-md">
+          <span class="inline-flex items-center gap-xs text-label-sm text-on-surface-variant"><span class="h-2.5 w-2.5 rounded-full bg-primary"></span> Surat Masuk</span>
+          <span class="inline-flex items-center gap-xs text-label-sm text-on-surface-variant"><span class="h-2.5 w-2.5 rounded-full bg-accent"></span> Terverifikasi</span>
+        </div>
+      </header>
+      <div class="grid items-end gap-md border-b border-outline" style="grid-template-columns: repeat({{ stats.bulanan|length }}, minmax(0, 1fr));">
+        {% for b in stats.bulanan %}
+        <div class="flex h-52 flex-col items-center justify-end gap-xs">
+          <div class="flex h-36 w-full max-w-[36px] items-end justify-center gap-1">
+            <div class="w-1/2 rounded-t bg-primary" style="height: {{ b.masuk_bar|persen_lebar }};" title="{{ b.label }}: {{ b.masuk }} surat masuk"></div>
+            <div class="w-1/2 rounded-t bg-accent" style="height: {{ b.terverifikasi_bar|persen_lebar }};" title="{{ b.label }}: {{ b.terverifikasi }} terverifikasi"></div>
+          </div>
+          <span class="pb-xs text-label-sm text-on-surface-variant">{{ b.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="card card-pad flex flex-col justify-between lg:col-span-2">
+      <header class="mb-lg">
+        <h2 class="font-headline text-headline-md text-on-surface">Jumlah per Kategori</h2>
+        <p class="text-body-sm text-on-surface-variant">Distribusi surat berdasarkan klasifikasi</p>
+      </header>
+      {% if stats.kategori %}
+      <div class="flex flex-col gap-md">
+        {% for k in stats.kategori %}
+        <div>
+          <div class="mb-xs flex justify-between gap-sm text-body-sm">
+            <span class="truncate">{{ k.nama }}</span>
+            <span class="font-semibold tabular-nums">{{ k.jumlah|angka }}</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
+            <div class="h-full rounded-full {% cycle 'bg-primary' 'bg-primary-hover' 'bg-accent' 'bg-on-info' 'bg-on-success' 'bg-on-warning' %}" style="width: {{ k.persen_bar|persen_lebar }};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="py-xl text-center text-body-sm text-on-surface-variant">Belum ada surat pada periode ini.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <!-- Sumber Penerimaan + Surat Terbaru -->
+  <section class="grid grid-cols-1 items-stretch gap-lg lg:grid-cols-12">
+    <article class="card card-pad flex flex-col justify-between lg:col-span-4">
+      <header class="mb-md">
+        <h2 class="font-headline text-headline-md text-on-surface">Sumber Penerimaan</h2>
+      </header>
+      <div class="flex items-center justify-center py-md">
+        <div class="relative flex h-36 w-36 items-center justify-center rounded-full" style="background: {{ stats.donat_gradient }};" role="img" aria-label="Grafik donat sumber penerimaan surat">
+          <div class="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full bg-surface">
+            <span class="font-headline text-headline-md tabular-nums text-primary">{{ stats.total|angka }}</span>
+            <span class="text-label-sm text-on-surface-variant">Total</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-xs border-t border-outline pt-md">
+        {% for s in stats.sumber %}
+        <div class="flex items-center justify-between text-body-sm">
+          <span class="inline-flex items-center gap-sm">
+            {% if s.kode == 'email' %}<span class="h-2.5 w-2.5 rounded-full bg-primary"></span>
+            {% elif s.kode == 'whatsapp' %}<span class="h-2.5 w-2.5 rounded-full bg-accent"></span>
+            {% else %}<span class="h-2.5 w-2.5 rounded-full bg-on-info"></span>{% endif %}
+            {{ s.label }}
+          </span>
+          <span class="font-semibold tabular-nums">{{ s.persen|persen }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="card flex flex-col justify-between overflow-hidden lg:col-span-8">
+      <header class="flex items-center justify-between border-b border-outline px-lg py-md">
+        <h2 class="font-headline text-headline-md text-on-surface">Surat Terbaru</h2>
+        <a href="/surat/" class="font-headline text-label-lg text-primary hover:underline">Lihat Semua Arsip →</a>
+      </header>
+      {% if stats.terbaru %}
+      <div class="overflow-x-auto">
+        <table class="table-arsip">
+          <thead>
+            <tr>
+              <th scope="col">Nomor Surat</th>
+              <th scope="col">Perihal</th>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Akses</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for surat in stats.terbaru %}
+            <tr>
+              <td><a href="/surat/{{ surat.pk }}/" class="font-mono text-mono-sm font-semibold text-primary tabular-nums hover:underline">{{ surat.nomor_surat }}</a></td>
+              <td>{{ surat.perihal }}</td>
+              <td class="whitespace-nowrap text-on-surface-variant tabular-nums">{{ surat.tanggal_diterima|tgl }}</td>
+              <td>{% include "partials/_badge_akses.html" with tingkat=surat.tingkat_akses %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="px-lg py-2xl text-center text-body-sm text-on-surface-variant">Belum ada surat pada periode ini.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  {% if user.is_admin %}
+  <section class="card overflow-hidden">
+    <header class="flex items-center justify-between border-b border-outline px-lg py-md">
+      <div class="flex items-center gap-sm">
+        <i data-lucide="scroll-text" class="h-4 w-4 stroke-[1.5] text-primary" aria-hidden="true"></i>
+        <h2 class="font-headline text-headline-md text-on-surface">Log Aktivitas Terbaru</h2>
+      </div>
+      <a href="/log/" class="btn-secondary btn-xs">Buka Log Lengkap →</a>
+    </header>
+    <div class="divide-y divide-outline">
+      {% for log in log_terbaru %}
+      <div class="flex flex-wrap items-center justify-between gap-md px-lg py-3">
+        <div class="flex flex-wrap items-center gap-md">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">{{ log.waktu|tgl_waktu_detik }}</span>
+          <span class="text-body-sm text-on-surface">
+            <strong>{{ log.nama_snapshot|default:"—" }}</strong>{% if log.peran_snapshot %} ({{ log.peran_snapshot }}){% endif %} — {{ log.ringkasan }}{% if log.objek_label %} <span class="font-mono text-primary">{{ log.objek_label }}</span>{% endif %}
+          </span>
+        </div>
+        <span class="{{ log.jenis|warna_jenis }}">{{ log.jenis }}</span>
+      </div>
+      {% empty %}
+      <p class="px-lg py-lg text-center text-body-sm text-on-surface-variant">Belum ada aktivitas tercatat.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
