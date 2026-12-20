@@ -1,0 +1,43 @@
+{% load ui %}
+{% if page_obj %}
+<div class="overflow-x-auto">
+  <table class="table-arsip">
+    <thead>
+      <tr>
+        <th scope="col">Nomor Surat</th>
+        <th scope="col">Perihal</th>
+        <th scope="col">Pengirim</th>
+        <th scope="col">Tanggal Surat</th>
+        <th scope="col">Kategori</th>
+        <th scope="col">Lokasi Fisik</th>
+        <th scope="col">Lampiran</th>
+        <th scope="col">Akses</th>
+        <th scope="col" class="text-right">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for surat in page_obj %}
+      <tr>
+        <td><a href="/surat/{{ surat.pk }}/" class="font-mono text-mono-sm font-semibold text-primary tabular-nums hover:underline">{{ surat.nomor_surat }}</a></td>
+        <td class="font-medium">{{ surat.perihal }}</td>
+        <td class="text-on-surface-variant">{{ surat.pengirim }}</td>
+        <td class="whitespace-nowrap text-on-surface-variant tabular-nums">{{ surat.tanggal_surat|tgl }}</td>
+        <td><span class="badge-netral">{{ surat.kategori.nama }}</span></td>
+        <td class="text-on-surface-variant">{{ surat.lokasi_fisik|default:"—" }}</td>
+        <td class="whitespace-nowrap tabular-nums">{{ surat.jumlah_lampiran }} file</td>
+        <td>{% include "partials/_badge_akses.html" with tingkat=surat.tingkat_akses %}</td>
+        <td class="text-right">
+          <a href="/surat/{{ surat.pk }}/" class="btn-secondary btn-xs">Lihat Detail</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-md border-t border-outline px-md py-md">
+  <p class="text-body-sm text-on-surface-variant tabular-nums">Menampilkan {{ mulai }}–{{ akhir }} dari {{ total|angka }} surat</p>
+  {% include "partials/_pagination.html" %}
+</div>
+{% else %}
+{% include "partials/_empty_state.html" with judul="Belum ada surat umum yang cocok." pesan="Coba ubah kata kunci atau reset filter." aksi_url="/surat/" aksi_label="Reset Filter" ikon="archive" %}
+{% endif %}

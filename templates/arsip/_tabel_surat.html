@@ -1,0 +1,81 @@
+{% load ui %}
+{% if page_obj %}
+<div class="hidden overflow-x-auto lg:block">
+  <table class="table-arsip">
+    <thead>
+      <tr>
+        <th scope="col">Nomor Surat</th>
+        <th scope="col">Perihal</th>
+        <th scope="col">Pengirim</th>
+        <th scope="col">Tgl Diterima</th>
+        <th scope="col">Sumber</th>
+        <th scope="col">Akses</th>
+        <th scope="col">Lokasi Fisik</th>
+        <th scope="col">Berkas</th>
+        <th scope="col" class="text-right">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for surat in page_obj %}
+      <tr>
+        <td><a href="/surat/{{ surat.pk }}/" class="font-mono text-mono-sm font-semibold text-primary tabular-nums hover:underline">{{ surat.nomor_surat }}</a></td>
+        <td class="font-medium">{{ surat.perihal }}</td>
+        <td class="text-on-surface-variant">{{ surat.pengirim }}</td>
+        <td class="whitespace-nowrap text-on-surface-variant tabular-nums">{{ surat.tanggal_diterima|tgl }}</td>
+        <td>{{ surat.sumber|label_sumber }}</td>
+        <td>{% include "partials/_badge_akses.html" with tingkat=surat.tingkat_akses %}</td>
+        <td class="text-on-surface-variant">{{ surat.lokasi_fisik|default:"—" }}</td>
+        <td>
+          <span class="inline-flex items-center gap-xs rounded-full bg-surface-muted px-sm py-xs text-label-sm tabular-nums">
+            <i data-lucide="paperclip" class="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true"></i>{{ surat.jumlah_lampiran }}
+          </span>
+        </td>
+        <td>
+          <div class="flex items-center justify-end gap-xs">
+            <a href="/surat/{{ surat.pk }}/" aria-label="Lihat detail {{ surat.nomor_surat }}"
+               class="flex h-8 w-8 items-center justify-center rounded border border-outline text-on-surface-variant transition-colors hover:bg-surface-hover hover:text-primary">
+              <i data-lucide="eye" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+            </a>
+            {% if user.is_admin %}
+            <a href="/surat/{{ surat.pk }}/ubah/" aria-label="Ubah surat {{ surat.nomor_surat }}"
+               class="flex h-8 w-8 items-center justify-center rounded border border-outline text-on-surface-variant transition-colors hover:bg-surface-hover hover:text-primary">
+              <i data-lucide="pencil" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="flex flex-col gap-md p-md lg:hidden">
+  {% for surat in page_obj %}
+  <article class="flex flex-col gap-sm rounded-md border border-outline bg-surface p-md shadow-soft">
+    <div class="flex items-start justify-between gap-sm">
+      <a href="/surat/{{ surat.pk }}/" class="font-mono text-mono-sm font-semibold text-primary tabular-nums">{{ surat.nomor_surat }}</a>
+      {% include "partials/_badge_akses.html" with tingkat=surat.tingkat_akses %}
+    </div>
+    <h3 class="font-headline text-headline-sm text-on-surface">{{ surat.perihal }}</h3>
+    <p class="text-body-sm text-on-surface-variant">{{ surat.pengirim }} • {{ surat.tanggal_diterima|tgl }}</p>
+    <div class="flex flex-wrap gap-xs">
+      <span class="badge-netral">{{ surat.kategori.nama }}</span>
+      <span class="badge-info">{{ surat.sumber|label_sumber }}</span>
+    </div>
+    <div class="flex items-center justify-between border-t border-outline pt-sm text-body-sm text-on-surface-variant">
+      <span class="inline-flex items-center gap-xs"><i data-lucide="map-pin" class="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true"></i>{{ surat.lokasi_fisik|default:"—" }}</span>
+      <span class="inline-flex items-center gap-xs tabular-nums"><i data-lucide="paperclip" class="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true"></i>{{ surat.jumlah_lampiran }}</span>
+    </div>
+    <a href="/surat/{{ surat.pk }}/" class="font-headline text-label-lg text-primary hover:underline">Lihat Detail →</a>
+  </article>
+  {% endfor %}
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-md border-t border-outline px-md py-md">
+  <p class="text-body-sm text-on-surface-variant tabular-nums">Menampilkan {{ mulai }}–{{ akhir }} dari {{ total|angka }} surat</p>
+  {% include "partials/_pagination.html" %}
+</div>
+{% else %}
+{% include "partials/_empty_state.html" with judul="Tidak ada surat yang cocok dengan filter." pesan="Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh arsip." aksi_url="/surat/" aksi_label="Reset Filter" ikon="archive" %}
+{% endif %}

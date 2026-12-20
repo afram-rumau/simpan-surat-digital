@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Arsip Surat{% endblock %}
+{% block judul %}Arsip Surat{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div class="flex flex-wrap items-center justify-between gap-md">
+    <div>
+      <h2 class="font-headline text-headline-lg text-primary">Arsip Surat</h2>
+      <p class="text-body-sm text-on-surface-variant">Kelola seluruh surat masuk digital dan lokasi arsip fisik STKIP Hermon Timika.</p>
+    </div>
+    {% if boleh_tambah %}
+    <a href="/surat/tambah/" class="btn-primary">
+      <i data-lucide="plus" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+      <span>Tambah Surat Baru</span>
+    </a>
+    {% endif %}
+  </div>
+
+  <section class="card card-pad">
+    <form method="get" action="/surat/" hx-get="/surat/" hx-target="#hasil-surat" hx-swap="innerHTML" hx-push-url="true"
+          x-data @change="$event.target.matches('select, input[type=date]') && $el.requestSubmit()"
+          @input.debounce.400ms="$event.target.type === 'search' && $el.requestSubmit()"
+          class="grid grid-cols-1 gap-md lg:grid-cols-12 lg:items-end">
+      <div class="lg:col-span-4">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Pencarian</span>
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 stroke-[1.5] text-on-surface-variant" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ q }}" placeholder="Cari nomor surat, perihal, pengirim, atau lokasi fisik..."
+                   class="input pl-10">
+          </div>
+        </label>
+      </div>
+      <div class="lg:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Kategori</span>
+          <select name="kategori" class="input pr-8">
+            <option value="">Semua Kategori</option>
+            {% for k in filter.fields.kategori.queryset %}
+            <option value="{{ k.pk }}" {% if kategori_id == k.pk|stringformat:"s" %}selected{% endif %}>{{ k.nama }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="lg:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Sumber</span>
+          <select name="sumber" class="input pr-8">
+            {% for nilai, label in filter.fields.sumber.choices %}
+            <option value="{{ nilai }}" {% if sumber == nilai %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="lg:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Tingkat Akses</span>
+          <select name="akses" class="input pr-8">
+            {% for nilai, label in filter.fields.akses.choices %}
+            <option value="{{ nilai }}" {% if akses == nilai %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="flex items-center gap-sm lg:col-span-2">
+        <button type="submit" class="btn-secondary btn-sm flex-1">Terapkan</button>
+        <a href="/surat/" class="btn-ghost btn-sm flex-1">Reset</a>
+      </div>
+      <div class="flex flex-wrap items-center gap-lg border-t border-outline pt-md lg:col-span-12">
+        <label class="flex items-center gap-sm text-body-sm text-on-surface-variant">
+          Baris per halaman
+          <select name="per" class="input input-sm w-20">
+            <option value="10" {% if per == "10" %}selected{% endif %}>10</option>
+            <option value="25" {% if per == "25" %}selected{% endif %}>25</option>
+            <option value="50" {% if per == "50" %}selected{% endif %}>50</option>
+          </select>
+        </label>
+        <span class="text-body-sm text-on-surface-variant tabular-nums">Total {{ total|angka }} surat</span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card overflow-hidden">
+    <div id="hasil-surat">{% include "arsip/_tabel_surat.html" %}</div>
+  </section>
+</div>
+{% endblock %}

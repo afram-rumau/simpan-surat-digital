@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Arsip Surat Umum{% endblock %}
+{% block judul %}Arsip Surat Umum{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div>
+    <h2 class="font-headline text-headline-lg text-primary">Arsip Surat Umum</h2>
+    <p class="text-body-sm text-on-surface-variant">Menampilkan dokumen dengan tingkat akses Umum yang telah diverifikasi dan siap diakses oleh sivitas akademika.</p>
+  </div>
+
+  <section class="card card-pad">
+    <form method="get" action="/surat/" hx-get="/surat/" hx-target="#hasil-surat" hx-swap="innerHTML" hx-push-url="true"
+          x-data @change="$event.target.matches('select, input[type=date]') && $el.requestSubmit()"
+          @input.debounce.400ms="$event.target.type === 'search' && $el.requestSubmit()"
+          class="grid grid-cols-1 gap-md md:grid-cols-12 md:items-end">
+      <div class="md:col-span-4">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Pencarian Surat</span>
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 stroke-[1.5] text-on-surface-variant" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ q }}" placeholder="Cari nomor surat, perihal, atau pengirim..." class="input pl-10">
+          </div>
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Kategori</span>
+          <select name="kategori" class="input pr-8">
+            <option value="">Semua Kategori</option>
+            {% for k in filter.fields.kategori.queryset %}
+            <option value="{{ k.pk }}" {% if kategori_id == k.pk|stringformat:"s" %}selected{% endif %}>{{ k.nama }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Sumber</span>
+          <select name="sumber" class="input pr-8">
+            {% for nilai, label in filter.fields.sumber.choices %}
+            <option value="{{ nilai }}" {% if sumber == nilai %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Tanggal Dari</span>
+          <input type="date" name="dari" value="{{ dari }}" class="input">
+        </label>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex flex-col gap-xs">
+          <span class="label-field">Tanggal Sampai</span>
+          <input type="date" name="sampai" value="{{ sampai }}" class="input">
+        </label>
+      </div>
+      <div class="flex items-center gap-sm md:col-span-12">
+        <button type="submit" class="btn-secondary btn-sm">Terapkan Filter</button>
+        <a href="/surat/" class="btn-ghost btn-sm">Reset Filter</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card overflow-hidden">
+    <div id="hasil-surat">{% include "arsip/_tabel_surat_umum.html" %}</div>
+  </section>
+</div>
+{% endblock %}
