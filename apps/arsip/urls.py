@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.arsip.views import sampah, surat
+from apps.arsip.views import sampah, surat, unggahan
 from apps.arsip.views.beranda import beranda
 
 app_name = "arsip"
@@ -14,4 +14,9 @@ urlpatterns = [
     path("lampiran/<int:pk>/pratinjau/", surat.pratinjau, name="pratinjau"),
     path("sampah/", sampah.sampah, name="sampah"),
     path("sampah/<int:pk>/pulihkan/", sampah.pulihkan, name="pulihkan"),
+    path("unggahan/mulai/", unggahan.mulai, name="unggahan_mulai"),
+    path("unggahan/<uuid:pk>/potongan/", unggahan.potongan, name="unggahan_potongan"),
+    path("unggahan/<uuid:pk>/selesai/", unggahan.selesai, name="unggahan_selesai"),
+    path("unggahan/<uuid:pk>/status/", unggahan.status, name="unggahan_status"),
+    path("unggahan/<uuid:pk>/batal/", unggahan.batal, name="unggahan_batal"),
 ]

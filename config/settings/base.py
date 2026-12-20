@@ -144,6 +144,10 @@ CLAMD_HOST = os.environ.get("CLAMD_HOST", "127.0.0.1")
 CLAMD_PORT = int(os.environ.get("CLAMD_PORT", "3310"))
 CLAMSCAN_BIN = os.environ.get("CLAMSCAN_BIN", "clamscan")
 
+# Potongan unggahan dibaca dari request.body; batas memori sedikit di atas ukuran potongan maksimum.
+DATA_UPLOAD_MAX_MEMORY_SIZE = UPLOAD_CHUNK_MAX_BYTES + 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2621440
+
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 

@@ -191,6 +191,8 @@ class Lampiran(models.Model):
     )
     alasan_ditolak = models.CharField(max_length=200, blank=True)
     scan_selesai_at = models.DateTimeField(null=True, blank=True)
+    scan_percobaan = models.IntegerField(default=0)
+    scan_berikutnya_pada = models.DateTimeField(null=True, blank=True)
     diunggah_oleh = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="lampiran_diunggah"
     )

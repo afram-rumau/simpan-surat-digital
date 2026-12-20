@@ -100,6 +100,15 @@ def login_sebagai(client):
 
 
 @pytest.fixture
+def scan_dev(settings, tmp_path):
+    settings.PRIVATE_STORAGE_ROOT = tmp_path / "private"
+    settings.DEBUG = True
+    settings.SCAN_BACKEND = "dev-noop"
+    settings.SCAN_INLINE = True
+    return settings
+
+
+@pytest.fixture
 def buat_lampiran(db, tmp_path, settings):
     """Buat Lampiran dengan berkas fisik nyata di folder privat sementara."""
     import hashlib
