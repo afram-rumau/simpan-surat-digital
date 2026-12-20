@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if kategori %}Ubah Kategori{% else %}Tambah Kategori{% endif %}{% endblock %}
+{% block judul %}{% if kategori %}Ubah Kategori{% else %}Tambah Kategori{% endif %}{% endblock %}
+{% block konten %}
+<div class="mx-auto flex max-w-xl flex-col gap-lg">
+  <div>
+    <a href="/kategori/" class="mb-sm inline-flex items-center gap-xs font-headline text-label-lg text-primary hover:underline">
+      <i data-lucide="arrow-left" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Kembali ke Kategori
+    </a>
+    <h2 class="font-headline text-headline-lg text-primary">{% if kategori %}Ubah Kategori{% else %}Tambah Kategori{% endif %}</h2>
+  </div>
+
+  <section class="card card-pad">
+    <h3 class="mb-md border-b border-outline pb-sm font-headline text-headline-md text-on-surface">Tambah / Ubah Kategori</h3>
+    <form method="post" novalidate class="flex flex-col gap-md">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div role="alert" class="rounded border border-error-solid/40 bg-error px-md py-sm text-body-sm text-on-error">
+        {% for galat in form.non_field_errors %}<p>{{ galat }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      <label class="flex flex-col gap-xs">
+        <span class="label-field">Nama Kategori *</span>
+        {{ form.nama }}
+        {{ form.nama.errors }}
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span class="label-field">Deskripsi</span>
+        {{ form.deskripsi }}
+        {{ form.deskripsi.errors }}
+      </label>
+      <div class="mt-sm flex justify-end gap-sm">
+        <a href="/kategori/" class="btn-secondary">Batal</a>
+        <button type="submit" class="btn-primary">Simpan Kategori</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

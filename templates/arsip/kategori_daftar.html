@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Manajemen Kategori{% endblock %}
+{% block judul %}Manajemen Kategori{% endblock %}
+{% block konten %}
+<div class="flex flex-col gap-lg">
+  <div class="flex flex-wrap items-center justify-between gap-md">
+    <div>
+      <h2 class="font-headline text-headline-lg text-primary">Manajemen Kategori</h2>
+      <p class="text-body-sm text-on-surface-variant">Atur klasifikasi surat masuk untuk mempermudah pengelompokan dan pencarian arsip.</p>
+    </div>
+    <a href="/kategori/tambah/" class="btn-primary">
+      <i data-lucide="plus" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i> Tambah Kategori
+    </a>
+  </div>
+
+  <section class="card card-pad">
+    <form method="get" action="/kategori/" class="flex flex-wrap items-end gap-md">
+      <label class="flex min-w-[220px] flex-1 flex-col gap-xs">
+        <span class="label-field">Pencarian</span>
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 stroke-[1.5] text-on-surface-variant" aria-hidden="true"></i>
+          <input type="search" name="q" value="{{ q }}" placeholder="Cari nama atau deskripsi kategori..." class="input pl-10">
+        </div>
+      </label>
+      <button type="submit" class="btn-secondary btn-sm">Terapkan</button>
+      <a href="/kategori/" class="btn-ghost btn-sm">Reset</a>
+    </form>
+  </section>
+
+  <section class="card overflow-hidden">
+    {% if page_obj %}
+    <div class="overflow-x-auto">
+      <table class="table-arsip">
+        <thead>
+          <tr>
+            <th scope="col">Nama Kategori</th>
+            <th scope="col">Total Surat</th>
+            <th scope="col">Deskripsi</th>
+            <th scope="col" class="text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for kategori in page_obj %}
+          <tr>
+            <td class="font-medium text-on-surface">{{ kategori.nama }}</td>
+            <td class="whitespace-nowrap tabular-nums"><span class="badge-netral">{{ kategori.jumlah_surat }} surat</span></td>
+            <td class="max-w-md text-on-surface-variant">{{ kategori.deskripsi|default:"—" }}</td>
+            <td>
+              <div class="flex items-center justify-end gap-xs">
+                <a href="/kategori/{{ kategori.pk }}/ubah/" class="btn-secondary btn-xs">Ubah</a>
+                <form method="post" action="/kategori/{{ kategori.pk }}/hapus/" class="inline"
+                      onsubmit="return confirm('Hapus kategori {{ kategori.nama|escapejs }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-danger-outline btn-xs">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-end border-t border-outline px-md py-md">
+      {% include "partials/_pagination.html" %}
+    </div>
+    {% endif %}
+    {% else %}
+    {% include "partials/_empty_state.html" with judul="Belum ada kategori." pesan="Tambahkan kategori untuk mengelompokkan surat masuk." aksi_url="/kategori/tambah/" aksi_label="Tambah Kategori" ikon="tags" %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

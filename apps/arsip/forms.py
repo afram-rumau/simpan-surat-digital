@@ -116,3 +116,26 @@ class SuratForm(forms.ModelForm):
             raise forms.ValidationError("Nomor surat wajib diisi.")
         return nilai
 
+
+class KategoriForm(forms.ModelForm):
+    class Meta:
+        model = Kategori
+        fields = ["nama", "deskripsi"]
+        labels = {"nama": "Nama Kategori", "deskripsi": "Deskripsi"}
+        widgets = {
+            "nama": forms.TextInput(
+                attrs={
+                    "class": "input",
+                    "placeholder": "Contoh: Kemahasiswaan",
+                    "autofocus": True,
+                }
+            ),
+            "deskripsi": forms.Textarea(
+                attrs={
+                    "class": "textarea",
+                    "rows": 3,
+                    "placeholder": "Surat terkait kegiatan BEM, UKM, KIP Kuliah, dan lomba mahasiswa.",
+                }
+            ),
+        }
+
