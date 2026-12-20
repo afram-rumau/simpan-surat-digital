@@ -38,9 +38,9 @@ CloudPanel → **Sites → + Add Site → Create a Python Site**:
 - Domain Name: `arsip.stkiphermon.web.id`
 - Python Version: **3.12**
 - App Port: **8000** (catat; harus sama dengan `APP_PORT` di `.env`)
-- Site User: `stkiphermon-arsip` (atau nama yang dibuat CloudPanel), simpan password SSH-nya.
+- Site User: `simpan-surat` (atau nama yang dibuat CloudPanel), simpan password SSH-nya.
 
-Direktori aplikasi: `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id`.
+Direktori aplikasi: `/home/simpan-surat/htdocs/arsip.stkiphermon.web.id`.
 
 ## 3. Unggah Kode Aplikasi
 
@@ -48,8 +48,8 @@ Login SSH sebagai site user, lalu unggah proyek ke direktori aplikasi (via Git, 
 Contoh dengan Git:
 
 ```bash
-ssh stkiphermon-arsip@IP_SERVER
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+ssh simpan-surat@IP_SERVER
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 git clone https://github.com/afram-rumau/simpan-surat-digital.git .
 # atau ekstrak arsip proyek ke folder ini
 ```
@@ -59,7 +59,7 @@ Pastikan folder `static/css/app.css`, `deploy/`, `manage.py` ada di direktori te
 ## 4. Konfigurasi `.env`
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 cp deploy/cloudpanel/.env.example .env
 chmod 600 .env
 nano .env
@@ -75,8 +75,8 @@ Isi minimal yang wajib disesuaikan:
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://arsip.stkiphermon.web.id` |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | sesuai langkah 1 |
 | `APP_PORT` | `8000` |
-| `PRIVATE_STORAGE_ROOT` | `/home/stkiphermon-arsip/data/simpan-surat/private` |
-| `BRANDING_STORAGE_ROOT` | `/home/stkiphermon-arsip/data/simpan-surat/branding` |
+| `PRIVATE_STORAGE_ROOT` | `/home/simpan-surat/data/simpan-surat/private` |
+| `BRANDING_STORAGE_ROOT` | `/home/simpan-surat/data/simpan-surat/branding` |
 | `SCAN_BACKEND` | `clamd` (produksi; **jangan** `dev-noop`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | lihat langkah 9 (boleh diisi nanti) |
 
@@ -85,7 +85,7 @@ Folder penyimpanan privat sengaja **di luar** `htdocs` agar lampiran tidak bisa 
 ## 5. Jalankan Skrip Instalasi
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 bash deploy/cloudpanel/install.sh
 ```
 
@@ -105,8 +105,8 @@ Alternatif: isi `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAMA` 
 Sebagai root/sudo:
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
-sudo bash deploy/cloudpanel/setup-systemd.sh stkiphermon-arsip arsip.stkiphermon.web.id 8000
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
+sudo bash deploy/cloudpanel/setup-systemd.sh simpan-surat arsip.stkiphermon.web.id 8000
 ```
 
 Perintah ini menyalin `simpan-surat.service` (Gunicorn di `127.0.0.1:8000`) dan
@@ -201,7 +201,7 @@ nano deploy/cloudpanel/backup.env   # BACKUP_DIR, BACKUP_KEEP=4, BACKUP_GPG_RECI
 4. Tambahkan cron site user (crontab -e) — setiap Minggu 02:00 waktu server:
 
 ```cron
-0 2 * * 0 cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermon-arsip/logs/backup.log 2>&1
+0 2 * * 0 cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/simpan-surat/logs/backup.log 2>&1
 ```
 
 5. Uji pemulihan secara berkala: lihat `docs/OPERATIONS.md`.
@@ -215,7 +215,7 @@ nano deploy/cloudpanel/backup.env   # BACKUP_DIR, BACKUP_KEEP=4, BACKUP_GPG_RECI
 ## 13. Pembaruan (Upgrade)
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 git pull            # atau unggah kode baru
 bash deploy/cloudpanel/install.sh     # pip install, migrate, collectstatic
 sudo systemctl restart simpan-surat simpan-surat-worker

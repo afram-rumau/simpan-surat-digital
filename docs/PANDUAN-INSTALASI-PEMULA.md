@@ -9,9 +9,9 @@
 > - Server berada di **jaringan lokal** (IP privat, mis. `192.168.1.100`), jadi tidak bisa diakses
 >   langsung dari internet. Akses publik memakai **Cloudflare Tunnel** — tanpa IP publik,
 >   tanpa port forwarding, dan **tanpa Let's Encrypt CloudPanel** (HTTPS ditangani Cloudflare).
-> - **Site User** CloudPanel di server ini adalah **`stkiphermon-arsip`**. Nama ini dipakai di
+> - **Site User** CloudPanel di server ini adalah **`simpan-surat`**. Nama ini dipakai di
 >   seluruh panduan. Jika CloudPanel membuat nama lain (cek `ls /home`), ganti semua tulisan
->   `stkiphermon-arsip` dengan nama tersebut — terutama argumen `setup-systemd.sh` dan path
+>   `simpan-surat` dengan nama tersebut — terutama argumen `setup-systemd.sh` dan path
 >   di `.env`. Salah Site User = error `Permission denied: .../.env`.
 > - **Jika aplikasi sudah terpasang di domain lama** (`arsip.stkiphermontimika.ac.id`,
 >   Site User `stkiphermontimika-arsip`): Anda tidak harus mengulang dari nol — lihat
@@ -22,7 +22,7 @@
 > perintahnya. Bagian yang perlu diganti ditandai `IP_SERVER`, `SandiKuatAnda123`, dsb.
 >
 > **Dua jenis sesi SSH:**
-> - 🟦 **Sesi SITE USER** — login sebagai `stkiphermon-arsip`.
+> - 🟦 **Sesi SITE USER** — login sebagai `simpan-surat`.
 > - 🟥 **Sesi ROOT** — login sebagai `root` (atau user dengan `sudo`).
 >
 > Jangan jalankan `install.sh` dengan `sudo`/root — cukup sebagai site user.
@@ -75,8 +75,8 @@ Gunicorn (systemd: simpan-surat.service)  ──► Django (Simpan Surat Digital
    └──► scan_worker    (systemd: simpan-surat-worker.service, antrean pemindaian)
 
 Berkas lampiran disimpan di luar folder web:
-/home/stkiphermon-arsip/data/simpan-surat/private
-/home/stkiphermon-arsip/data/simpan-surat/branding
+/home/simpan-surat/data/simpan-surat/private
+/home/simpan-surat/data/simpan-surat/branding
 ```
 
 > Karena server lokal tidak punya IP publik, **Cloudflare Tunnel** adalah cara paling aman &
@@ -171,19 +171,19 @@ CloudPanel → **Sites** → **+ Add Site** → **Create a Python Site**:
 | Domain Name | `arsip.stkiphermon.web.id` |
 | Python Version | `3.12` (atau 3.12+) |
 | App Port | `8000` |
-| Site User | `stkiphermon-arsip` |
-| Password | sandi kuat untuk SSH `stkiphermon-arsip` — **salin & simpan** |
+| Site User | `simpan-surat` |
+| Password | sandi kuat untuk SSH `simpan-surat` — **salin & simpan** |
 
 > **Catat Site User yang benar-benar dibuat CloudPanel.** Cek dengan `ls /home` di sesi root.
 > Jika CloudPanel memakai nama lain (mis. dari nama domain, atau `stkiphermontimika-arsip`
-> dari instalasi lama), **ganti semua tulisan `stkiphermon-arsip` di seluruh panduan ini**
+> dari instalasi lama), **ganti semua tulisan `simpan-surat` di seluruh panduan ini**
 > dengan nama tersebut — termasuk `PRIVATE_STORAGE_ROOT`, `BRANDING_STORAGE_ROOT`, dan
 > argumen pertama `setup-systemd.sh`. Site User yang salah adalah penyebab error
 > `PermissionError: .../.env` pada layanan systemd.
 
 CloudPanel membuat:
-- folder aplikasi `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id`
-- user Linux `stkiphermon-arsip`
+- folder aplikasi `/home/simpan-surat/htdocs/arsip.stkiphermon.web.id`
+- user Linux `simpan-surat`
 - vhost Nginx yang meneruskan ke `127.0.0.1:8000` (tidak dipakai tunnel, tapi biarkan)
 
 > **App Port `8000`** harus sama dengan `APP_PORT=8000` di `.env` dan argumen ketiga
@@ -199,7 +199,7 @@ CloudPanel membuat:
 
 ```powershell
 # Sesi SITE USER (perintah aplikasi)
-ssh stkiphermon-arsip@IP_SERVER
+ssh simpan-surat@IP_SERVER
 
 # Sesi ROOT (buka jendela PowerShell baru; perintah paket sistem & systemd)
 ssh root@IP_SERVER
@@ -230,7 +230,7 @@ Jika muncul saran `python3.12-venv`, jalankan `apt install -y python3.12-venv`.
 Di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 ls -la
 git clone https://github.com/afram-rumau/simpan-surat-digital.git .
 ```
@@ -256,7 +256,7 @@ Verifikasi: `ls` harus menampilkan `manage.py`, `requirements.txt`, `deploy`, `a
 Di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 cp deploy/cloudpanel/.env.example .env
 chmod 600 .env
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # salin hasilnya
@@ -282,8 +282,8 @@ APP_PORT=8000
 GUNICORN_WORKERS=3
 GUNICORN_THREADS=2
 
-PRIVATE_STORAGE_ROOT=/home/stkiphermon-arsip/data/simpan-surat/private
-BRANDING_STORAGE_ROOT=/home/stkiphermon-arsip/data/simpan-surat/branding
+PRIVATE_STORAGE_ROOT=/home/simpan-surat/data/simpan-surat/private
+BRANDING_STORAGE_ROOT=/home/simpan-surat/data/simpan-surat/branding
 
 LAMPIRAN_MAKS_TOTAL_BYTES=1073741824
 UPLOAD_CHUNK_MAX_BYTES=8388608
@@ -309,7 +309,7 @@ Simpan: `Ctrl+O` → `Enter` → keluar `Ctrl+X`.
 - `.env` rahasia — jangan dibagikan/di-commit (sudah ada di `.gitignore`).
 - `SCAN_BACKEND` wajib `clamd` (atau `clamscan`) di produksi; `dev-noop` ditolak.
 - `PRIVATE_STORAGE_ROOT` sengaja di luar `htdocs` agar lampiran tidak bisa diakses langsung.
-- Path harus memakai **Site User yang benar** (contoh: `stkiphermon-arsip`).
+- Path harus memakai **Site User yang benar** (contoh: `simpan-surat`).
 
 ---
 
@@ -318,7 +318,7 @@ Simpan: `Ctrl+O` → `Enter` → keluar `Ctrl+X`.
 Masih di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 bash deploy/cloudpanel/install.sh
 ```
 
@@ -330,7 +330,7 @@ bila `ADMIN_*` diisi.
 Tanda berhasil: muncul `Instalasi selesai.` tanpa `Traceback`.
 
 > **Jangan jalankan dengan `sudo`.** Jika pernah terlanjur dijalankan sebagai root, perbaiki:
-> `sudo chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id /home/stkiphermon-arsip/data`
+> `sudo chown -R simpan-surat:simpan-surat /home/simpan-surat/htdocs/arsip.stkiphermon.web.id /home/simpan-surat/data`
 
 ---
 
@@ -341,7 +341,7 @@ Jika `ADMIN_*` diisi di `.env`, akun admin sudah dibuat oleh `install.sh` — le
 Jika tidak, di sesi **SITE USER** 🟦:
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_admin \
   --username admin \
   --email admin@stkiphermon.web.id \
@@ -359,8 +359,8 @@ tidak tersimpan permanen di file.
 Di sesi **ROOT** 🟥:
 
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
-bash deploy/cloudpanel/setup-systemd.sh stkiphermon-arsip arsip.stkiphermon.web.id 8000
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
+bash deploy/cloudpanel/setup-systemd.sh simpan-surat arsip.stkiphermon.web.id 8000
 ```
 
 Argumen: `<site_user> <domain> <app_port>`. Skrip kini **memeriksa pemilik `.env`** — jika
@@ -385,14 +385,14 @@ Hasil diharapkan: `{"status": "ok", "db": "ok", ...}`.
 **Jika muncul `PermissionError: .../.env`** (penyebab: Site User di systemd salah / file milik root):
 
 ```bash
-chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
-chmod 600 /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/.env
-mkdir -p /home/stkiphermon-arsip/data/simpan-surat/private /home/stkiphermon-arsip/data/simpan-surat/branding
-chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/data
-# pastikan path di .env memakai /home/stkiphermon-arsip
-sed -i 's|/home/[a-z-]*/data/simpan-surat|/home/stkiphermon-arsip/data/simpan-surat|g' /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/.env
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
-bash deploy/cloudpanel/setup-systemd.sh stkiphermon-arsip arsip.stkiphermon.web.id 8000
+chown -R simpan-surat:simpan-surat /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
+chmod 600 /home/simpan-surat/htdocs/arsip.stkiphermon.web.id/.env
+mkdir -p /home/simpan-surat/data/simpan-surat/private /home/simpan-surat/data/simpan-surat/branding
+chown -R simpan-surat:simpan-surat /home/simpan-surat/data
+# pastikan path di .env memakai /home/simpan-surat
+sed -i 's|/home/[a-z-]*/data/simpan-surat|/home/simpan-surat/data/simpan-surat|g' /home/simpan-surat/htdocs/arsip.stkiphermon.web.id/.env
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
+bash deploy/cloudpanel/setup-systemd.sh simpan-surat arsip.stkiphermon.web.id 8000
 systemctl restart simpan-surat simpan-surat-worker
 ```
 
@@ -527,7 +527,7 @@ Worker `simpan-surat-worker` otomatis memproses antrean karantina.
 4. Salin Client ID & Client secret ke `.env` (sesi SITE USER 🟦):
 
    ```bash
-   cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+   cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
    nano .env
    ```
    ```dotenv
@@ -548,14 +548,14 @@ Worker `simpan-surat-worker` otomatis memproses antrean karantina.
 ## 13. Backup otomatis mingguan
 
 1. Siapkan folder tujuan backup **di luar server** (disk eksternal / NFS / SMB), mis.
-   `/mnt/backup-kampus/simpan-surat`, dan pastikan bisa ditulis user `stkiphermon-arsip`:
+   `/mnt/backup-kampus/simpan-surat`, dan pastikan bisa ditulis user `simpan-surat`:
    ```bash
    sudo mkdir -p /mnt/backup-kampus/simpan-surat
-   sudo chown stkiphermon-arsip:stkiphermon-arsip /mnt/backup-kampus/simpan-surat
+   sudo chown simpan-surat:simpan-surat /mnt/backup-kampus/simpan-surat
    ```
 2. Di sesi **SITE USER** 🟦:
    ```bash
-   cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+   cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
    cp deploy/cloudpanel/backup.env.example deploy/cloudpanel/backup.env
    chmod 600 deploy/cloudpanel/backup.env
    nano deploy/cloudpanel/backup.env
@@ -574,8 +574,8 @@ Worker `simpan-surat-worker` otomatis memproses antrean karantina.
    `database.sql.gz` + `penyimpanan.tar.gz` (atau `.gpg`).
 4. Tambah cron (sesi SITE USER 🟦): `crontab -e` → tambah di bawah:
    ```cron
-   0 2 * * 0 cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/stkiphermon-arsip/logs/backup.log 2>&1
-   15 1 * * * cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id && DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py bersihkan_unggahan >> /home/stkiphermon-arsip/logs/bersihkan.log 2>&1
+   0 2 * * 0 cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id && /bin/bash deploy/cloudpanel/backup.sh >> /home/simpan-surat/logs/backup.log 2>&1
+   15 1 * * * cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id && DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py bersihkan_unggahan >> /home/simpan-surat/logs/bersihkan.log 2>&1
    ```
    Cek: `crontab -l`. Panduan restore ada di `docs/OPERATIONS.md`.
 
@@ -601,7 +601,7 @@ Worker `simpan-surat-worker` otomatis memproses antrean karantina.
 
 Sesi **SITE USER** 🟦:
 ```bash
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id
 git pull
 bash deploy/cloudpanel/install.sh
 ```
@@ -617,7 +617,7 @@ Lalu cek `/healthz/` dan login. Backup dulu sebelum update besar: `bash deploy/c
 
 | Gejala | Penyebab & solusi |
 |---|---|
-| `PermissionError: .../.env` di journalctl | Unit systemd memakai Site User salah atau `.env` milik root. Jalankan `setup-systemd.sh` dengan `stkiphermon-arsip`, lalu `chown -R stkiphermon-arsip:stkiphermon-arsip` folder aplikasi & `chmod 600 .env`. Lihat Tahap 9. |
+| `PermissionError: .../.env` di journalctl | Unit systemd memakai Site User salah atau `.env` milik root. Jalankan `setup-systemd.sh` dengan `simpan-surat`, lalu `chown -R simpan-surat:simpan-surat` folder aplikasi & `chmod 600 .env`. Lihat Tahap 9. |
 | Cloudflare domain **Pending nameserver update** | Nameserver di registrar belum diganti ke NS Cloudflare. Cek `nslookup -type=NS stkiphermon.web.id 1.1.1.1`. |
 | **502 Bad Gateway** di browser / Cloudflare | Gunicorn mati/port beda. `systemctl status simpan-surat`; `journalctl -u simpan-surat -n 50 --no-pager`; cocokkan `APP_PORT` dengan App Port CloudPanel & argumen `setup-systemd.sh`. |
 | **DNS_PROBE_FINISHED_NXDOMAIN** / **Error 1033** | Public hostname `arsip` belum dibuat (Tahap 10d) atau layanan `cloudflared` mati. `systemctl status cloudflared`; cek dashboard tunnel **HEALTHY**. |
@@ -631,7 +631,7 @@ Lalu cek `/healthz/` dan login. Backup dulu sebelum update besar: `bash deploy/c
 | `DJANGO_SECRET_KEY produksi wajib` | Secret masih placeholder / < 32 karakter. Buat baru dengan `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`. |
 | `SCAN_BACKEND=dev-noop ...` | Ganti `SCAN_BACKEND=clamd` di `.env`. |
 | `pip install mysqlclient` gagal | Paket sistem belum terpasang — jalankan perintah apt Tahap 4b, ulangi `install.sh`. |
-| `install.sh` gagal `Permission denied` | Dijalankan sebagai root, atau folder milik root. Jalankan sebagai `stkiphermon-arsip`; perbaiki `chown -R stkiphermon-arsip:stkiphermon-arsip ...`. |
+| `install.sh` gagal `Permission denied` | Dijalankan sebagai root, atau folder milik root. Jalankan sebagai `simpan-surat`; perbaiki `chown -R simpan-surat:simpan-surat ...`. |
 | `git clone`: *destination path '.' already exists and is not empty* | Pakai cara `app-tmp` di Tahap 5. |
 | Lampiran lama **Karantina** | ClamAV mati/tidak terhubung atau worker mati. `systemctl status clamav-daemon simpan-surat-worker`; `clamdscan --ping 1`; cek halaman Pengaturan → Status Pemindai. |
 | Lampiran ditolak "Tidak dapat diperiksa lengkap" | Melebihi batas ClamAV / arsip rusak. Pastikan `MaxFileSize`/`MaxScanSize`/`StreamMaxLength` 1100M lalu restart `clamav-daemon`. |
@@ -655,8 +655,8 @@ curl -s -H "Host: arsip.stkiphermon.web.id" http://127.0.0.1:8000/healthz/
 ## Lampiran A — Daftar perintah & alamat penting
 
 ```bash
-# == SITE USER (stkiphermon-arsip) ==
-cd /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id   # folder aplikasi
+# == SITE USER (simpan-surat) ==
+cd /home/simpan-surat/htdocs/arsip.stkiphermon.web.id   # folder aplikasi
 bash deploy/cloudpanel/install.sh                            # install/update aplikasi
 bash deploy/cloudpanel/backup.sh                             # backup manual
 nano .env                                                    # edit konfigurasi
@@ -667,8 +667,8 @@ DJANGO_SETTINGS_MODULE=config.settings.prod ./venv/bin/python manage.py buat_adm
   --username admin --email admin@stkiphermon.web.id --password 'SandiKuatAnda123' --nama "Administrator"
 
 # == ROOT (sudo) ==
-bash /home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/deploy/cloudpanel/setup-systemd.sh \
-  stkiphermon-arsip arsip.stkiphermon.web.id 8000
+bash /home/simpan-surat/htdocs/arsip.stkiphermon.web.id/deploy/cloudpanel/setup-systemd.sh \
+  simpan-surat arsip.stkiphermon.web.id 8000
 sudo systemctl restart simpan-surat simpan-surat-worker          # restart aplikasi
 sudo systemctl status simpan-surat simpan-surat-worker cloudflared --no-pager
 journalctl -u simpan-surat -f                                    # log aplikasi
@@ -680,10 +680,10 @@ clamdscan --ping 1                                               # cek ClamAV
 |---|---|
 | URL aplikasi | `https://arsip.stkiphermon.web.id` |
 | Health check | `https://arsip.stkiphermon.web.id/healthz/` |
-| Folder aplikasi | `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id` |
-| Penyimpanan lampiran | `/home/stkiphermon-arsip/data/simpan-surat/private` |
-| Branding (logo) | `/home/stkiphermon-arsip/data/simpan-surat/branding` |
-| File konfigurasi | `/home/stkiphermon-arsip/htdocs/arsip.stkiphermon.web.id/.env` |
+| Folder aplikasi | `/home/simpan-surat/htdocs/arsip.stkiphermon.web.id` |
+| Penyimpanan lampiran | `/home/simpan-surat/data/simpan-surat/private` |
+| Branding (logo) | `/home/simpan-surat/data/simpan-surat/branding` |
+| File konfigurasi | `/home/simpan-surat/htdocs/arsip.stkiphermon.web.id/.env` |
 | Layanan | `simpan-surat` (web), `simpan-surat-worker` (pemindai), `cloudflared` (tunnel) |
 | Port aplikasi internal | `127.0.0.1:8000` |
 | Redirect URI Google | `https://arsip.stkiphermon.web.id/auth/google/callback/` |
@@ -743,7 +743,7 @@ Cara: tambahkan hostname baru di Cloudflare Tunnel yang sama ke port aplikasi ya
 
 Cocok bila ingin CloudPanel memiliki situs terpisah untuk domain baru.
 
-1. Ikuti Tahap 2–10 dengan Site User baru (mis. `stkiphermon-arsip`) dan database baru
+1. Ikuti Tahap 2–10 dengan Site User baru (mis. `simpan-surat`) dan database baru
    (mis. `simpan_surat` — jika nama sama sudah dipakai, gunakan `simpan_surat_new`).
 2. **Pindahkan database lama ke database baru** (di sesi ROOT/terminal):
 
@@ -760,10 +760,10 @@ Cocok bila ingin CloudPanel memiliki situs terpisah untuk domain baru.
 3. **Pindahkan lampiran & branding** (path di database bersifat relatif, jadi cukup salin folder):
 
    ```bash
-   mkdir -p /home/stkiphermon-arsip/data/simpan-surat
-   cp -a /home/stkiphermontimika-arsip/data/simpan-surat/private /home/stkiphermon-arsip/data/simpan-surat/
-   cp -a /home/stkiphermontimika-arsip/data/simpan-surat/branding /home/stkiphermon-arsip/data/simpan-surat/
-   chown -R stkiphermon-arsip:stkiphermon-arsip /home/stkiphermon-arsip/data
+   mkdir -p /home/simpan-surat/data/simpan-surat
+   cp -a /home/stkiphermontimika-arsip/data/simpan-surat/private /home/simpan-surat/data/simpan-surat/
+   cp -a /home/stkiphermontimika-arsip/data/simpan-surat/branding /home/simpan-surat/data/simpan-surat/
+   chown -R simpan-surat:simpan-surat /home/simpan-surat/data
    ```
 
 4. Aktifkan tunnel/Public Hostname untuk domain baru ke `127.0.0.1:8000` (port site baru; jika
