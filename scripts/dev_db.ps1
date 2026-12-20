@@ -43,12 +43,14 @@ switch ($Aksi) {
             Write-Output "Database sudah berjalan di 127.0.0.1:$Port"
             exit 0
         }
-        $log = Join-Path $Root '.tools\mariadb.log'
+        $log = Join-Path $DataDir 'server.err'
         Start-Process -FilePath $Mysqld -ArgumentList @(
             "--datadir=`"$DataDir`"", "--port=$Port", "--bind-address=127.0.0.1",
+            "--log-error=`"$log`"",
             '--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci',
-            '--innodb-buffer-pool-size=128M'
-        ) -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+            '--innodb-buffer-pool-size=256M', '--skip-log-bin',
+            '--innodb-flush-log-at-trx-commit=2', '--innodb-doublewrite=0'
+        ) -WindowStyle Hidden
         for ($i = 0; $i -lt 30; $i++) {
             Start-Sleep -Seconds 1
             if (Test-DbUp) { break }
