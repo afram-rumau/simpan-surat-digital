@@ -1,0 +1,28 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Masuk{% endblock %} — {{ pengaturan.nama_aplikasi }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>:root{--c-primary: {{ pengaturan.primary_rgb }}; --c-accent: {{ pengaturan.accent_rgb }}; --c-surface: {{ pengaturan.surface_rgb }};}</style>
+</head>
+<body class="bg-surface-muted font-body text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface-muted">
+    <div class="w-full h-1.5 bg-primary flex" aria-hidden="true">
+      <div class="w-1/3 h-full bg-accent"></div>
+      <div class="w-2/3 h-full bg-primary"></div>
+    </div>
+    {% include "partials/_messages.html" %}
+    <main class="flex-1 flex items-center justify-center p-lg">
+      {% block konten %}{% endblock %}
+    </main>
+    <footer class="py-md text-center">
+      <p class="text-label-sm text-on-surface-variant">© 2026 STKIP Hermon Timika • Sistem Arsip Surat Digital</p>
+    </footer>
+  </div>
+  <script defer src="{% static 'vendor/lucide.min.js' %}"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+  <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% if messages %}
+<div class="fixed right-4 top-4 z-50 flex w-[min(92vw,380px)] flex-col gap-sm" aria-live="polite">
+  {% for message in messages %}
+  <div x-data="{ tampil: true }" x-show="tampil" x-init="setTimeout(() => tampil = false, 6000)"
+       x-transition:enter.duration.220ms x-transition:leave.duration.150ms
+       class="flex items-start justify-between gap-sm rounded-md border px-md py-sm text-body-sm shadow-lift
+       {% if 'error' in message.tags %}border-error-solid/40 bg-error text-on-error
+       {% elif 'success' in message.tags %}border-on-success/30 bg-success text-on-success
+       {% elif 'warning' in message.tags %}border-on-warning/30 bg-warning text-on-warning
+       {% else %}border-on-info/30 bg-info text-on-info{% endif %}"
+       role="status">
+    <span class="break-words">{{ message }}</span>
+    <button type="button" @click="tampil = false" aria-label="Tutup notifikasi"
+            class="shrink-0 rounded p-xs opacity-70 transition hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
+      <i data-lucide="x" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+    </button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

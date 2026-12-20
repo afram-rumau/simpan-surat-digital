@@ -1,0 +1,81 @@
+{% extends "base_auth.html" %}
+{% load static %}
+{% block title %}Masuk{% endblock %}
+{% block konten %}
+<section class="w-full max-w-[440px] rounded-lg border border-outline bg-surface p-2xl shadow-soft">
+  <div class="mb-lg flex flex-col items-center text-center">
+    <div class="mb-md">
+      <img src="{% static 'img/branding/logo-vertikal.png' %}" alt="Logo Simpan Surat Digital" class="h-[76px] w-auto object-contain">
+    </div>
+    <h1 class="font-headline text-headline-lg font-bold uppercase tracking-wider text-primary">Simpan Surat</h1>
+    <div class="my-xs flex w-full items-center justify-center gap-sm">
+      <span class="h-0.5 w-14 rounded-full bg-accent"></span>
+      <span class="text-label-md font-semibold uppercase tracking-widest text-primary">Digital</span>
+      <span class="h-0.5 w-14 rounded-full bg-accent"></span>
+    </div>
+    <p class="mt-xs font-headline text-body-md font-semibold text-primary">STKIP Hermon Timika</p>
+  </div>
+
+  <div class="mb-lg h-px w-full bg-outline"></div>
+
+  <div class="mb-lg flex items-center justify-center gap-xs rounded-full bg-surface-muted px-md py-sm text-on-surface-variant">
+    <i data-lucide="shield-check" class="h-4 w-4 shrink-0 stroke-[1.5]" aria-hidden="true"></i>
+    <span class="text-label-sm">Akses aman untuk sivitas akademika STKIP Hermon Timika</span>
+  </div>
+
+  {% if google_siap %}
+  <a href="{% url 'accounts:google_mulai' %}" class="btn-secondary mb-md w-full">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z"/>
+      <path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.6V6.7H1.4a12 12 0 0 0 0 10.7l4-3z"/>
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.4 6.7l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/>
+    </svg>
+    Masuk dengan Google
+  </a>
+  <div class="mb-md flex items-center gap-sm">
+    <span class="h-px flex-1 bg-outline"></span>
+    <span class="text-label-sm text-on-surface-variant">atau</span>
+    <span class="h-px flex-1 bg-outline"></span>
+  </div>
+  {% endif %}
+
+  <form method="post" novalidate class="flex flex-col gap-md">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if form.non_field_errors %}
+    <div role="alert" class="rounded border border-error-solid/40 bg-error px-md py-sm text-body-sm text-on-error">
+      {% for galat in form.non_field_errors %}<p>{{ galat }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    <label class="flex flex-col gap-xs">
+      <span class="label-field">Username / Email</span>
+      {{ form.identifier }}
+      {{ form.identifier.errors }}
+    </label>
+
+    <label class="flex flex-col gap-xs">
+      <span class="label-field">Password</span>
+      <div class="relative flex items-center" x-data="{ tampil: false }">
+        <input :type="tampil ? 'text' : 'password'" type="password" id="password-input" name="password"
+               required placeholder="Masukkan kata sandi" autocomplete="current-password"
+               class="input pr-11">
+        <button type="button" aria-label="Tampilkan atau sembunyikan kata sandi" @click="tampil = !tampil"
+                class="absolute right-3 rounded p-xs text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <i data-lucide="eye" class="h-4 w-4 stroke-[1.5]" aria-hidden="true"></i>
+        </button>
+      </div>
+      {{ form.password.errors }}
+    </label>
+
+    <button type="submit" class="btn-primary mt-xs w-full">
+      <span class="font-headline text-label-lg">Masuk</span>
+    </button>
+  </form>
+
+  <p class="mt-lg text-center text-pretty text-body-sm text-on-surface-variant">
+    Hubungi Administrator untuk akses akun atau reset kata sandi.
+  </p>
+</section>
+{% endblock %}
