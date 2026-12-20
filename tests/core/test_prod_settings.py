@@ -136,6 +136,13 @@ def test_file_deploy_ada_dan_placeholder_lengkap():
     assert "BACKUP_DIR=" in backup_env and "BACKUP_KEEP=" in backup_env
 
 
+def test_vendor_js_tanpa_sourcemap():
+    """collectstatic produksi (WhiteNoise manifest) gagal bila JS merujuk .map yang tidak ada."""
+    for berkas in (BASE_DIR / "static" / "vendor").glob("*.js"):
+        isi = berkas.read_text(encoding="utf-8", errors="ignore")
+        assert "sourceMappingURL=" not in isi, berkas.name
+
+
 def test_dokumentasi_ada():
     for nama in ["README.md", "docs/DEPLOYMENT-CLOUDPANEL.md", "docs/OPERATIONS.md"]:
         assert (BASE_DIR / nama).exists(), nama
